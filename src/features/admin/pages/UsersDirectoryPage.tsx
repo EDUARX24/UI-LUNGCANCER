@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Users,
   UserPlus,
@@ -16,8 +15,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { authService } from "@/features/auth/services/auth.service";
-import { adminService } from "../services/admin.service";
+import { useApiReadinessQuery } from "@/features/auth/hooks/useAuthQueries";
+import {
+  useAdminUsersListQuery,
+  useRolesCatalogQuery,
+  useUpdateAdminUserStatusMutation,
+} from "../hooks/useAdmin";
 import type { UpdatableUserStatus, UserAccountStatus } from "../types";
 import { extractApiError } from "@/lib/api/errors";
 import { formatDateTime, getInitials } from "@/lib/formatters";
@@ -28,7 +31,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function UsersDirectoryPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
 
   const [page, setPage] = useState(1);
@@ -48,45 +50,38 @@ export function UsersDirectoryPage() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const usersQuery = useQuery({
-    queryKey: ["admin-users", { page, size, status: statusFilter, role: roleFilter, search: debouncedSearch }],
-    queryFn: () =>
-      adminService.listUsers({
-        page,
-        size,
-        status: statusFilter,
-        role: roleFilter,
-        search: debouncedSearch,
-      }),
+  const usersQuery = useAdminUsersListQuery({
+    page,
+    size,
+    status: statusFilter,
+    role: roleFilter,
+    search: debouncedSearch,
   });
 
-  const rolesQuery = useQuery({
-    queryKey: ["admin-roles-catalog"],
-    queryFn: () => adminService.listRoles(1, 50),
+  const rolesQuery = useRolesCatalogQuery(1, 50, {
     staleTime: 5 * 60 * 1000,
   });
 
-  const readinessQuery = useQuery({
-    queryKey: ["api-readiness"],
-    queryFn: () => authService.checkReadiness(),
-    retry: false,
+  const readinessQuery = useApiReadinessQuery({
     staleTime: 60 * 1000,
   });
 
-  const statusMutation = useMutation({
-    mutationFn: ({ userId, status }: { userId: string; status: UpdatableUserStatus }) =>
-      adminService.updateUserStatus(userId, { status }),
-    onSuccess: (updatedUser) => {
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success(
-        `Estado de ${updatedUser.first_name} ${updatedUser.last_name} actualizado a "${updatedUser.status}".`
-      );
-    },
-    onError: (err) => {
-      const parsed = extractApiError(err, "No se pudo actualizar el estado del usuario.");
-      toast.error(parsed.message);
-    },
-  });
+  const baseStatusMutation = useUpdateAdminUserStatusMutation();
+  const statusMutation = {
+    isPending: baseStatusMutation.isPending,
+    mutate: (variables: { userId: string; status: UpdatableUserStatus }) =>
+      baseStatusMutation.mutate(variables, {
+        onSuccess: (updatedUser) => {
+          toast.success(
+            `Estado de ${updatedUser.first_name} ${updatedUser.last_name} actualizado a "${updatedUser.status}".`
+          );
+        },
+        onError: (err) => {
+          const parsed = extractApiError(err, "No se pudo actualizar el estado del usuario.");
+          toast.error(parsed.message);
+        },
+      }),
+  };
 
   const users = usersQuery.data?.data ?? [];
   const total = usersQuery.data?.total ?? 0;
@@ -499,7 +494,6 @@ export function UsersDirectoryPage() {
       <InviteClinicianDialog
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
-        onInvited={() => queryClient.invalidateQueries({ queryKey: ["admin-users"] })}
       />
     </div>
   );

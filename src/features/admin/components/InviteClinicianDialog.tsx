@@ -5,8 +5,7 @@ import {
   inviteClinicianSchema,
   type InviteClinicianInput,
 } from "@/features/auth/schemas/auth.schemas";
-import { authService } from "@/features/auth/services/auth.service";
-import { adminService } from "../services/admin.service";
+import { useInviteClinicianMutation } from "../hooks/useAdmin";
 import { extractApiError } from "@/lib/api/errors";
 import { toast } from "sonner";
 import {
@@ -38,9 +37,9 @@ export function InviteClinicianDialog({
   onClose,
   onInvited,
 }: InviteClinicianDialogProps) {
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [issuedInvitation, setIssuedInvitation] = useState<IssuedInvitation | null>(null);
+  const inviteMutation = useInviteClinicianMutation();
 
   const {
     register,
@@ -61,42 +60,26 @@ export function InviteClinicianDialog({
 
   const handleClose = () => {
     reset();
+    inviteMutation.reset();
     setApiError(null);
     setIssuedInvitation(null);
     onClose();
   };
 
   const onSubmit = async (data: InviteClinicianInput) => {
-    setIsSubmitting(true);
     setApiError(null);
 
     try {
-      const response = await authService.inviteAccount({
-        email: data.email,
-        first_name: data.first_name,
-        last_name: data.last_name,
-        role_code: data.role_code,
-      });
+      const result = await inviteMutation.mutateAsync(data);
 
-      const responseData = response.data as {
-        user_id?: string;
-        activation_token?: string;
-        invitation_token?: string;
-        expires_at?: string;
-      } | undefined;
-
-      if (responseData?.user_id && data.role_code) {
-        try {
-          await adminService.assignUserRole(responseData.user_id, data.role_code);
-        } catch {
-          toast.warning("Cuenta invitada, pero no se pudo asignar el rol inicial automáticamente.");
-        }
+      if (result.roleAssignmentFailed) {
+        toast.warning("Cuenta invitada, pero no se pudo asignar el rol inicial automáticamente.");
       }
 
       setIssuedInvitation({
-        email: data.email,
-        token: responseData?.activation_token || responseData?.invitation_token,
-        expiresAt: responseData?.expires_at,
+        email: result.email,
+        token: result.token,
+        expiresAt: result.expiresAt,
       });
 
       onInvited?.();
@@ -107,8 +90,6 @@ export function InviteClinicianDialog({
         "Error al emitir la invitación clínica. Verifica tus permisos de administrador."
       );
       setApiError(parsed.message);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
@@ -310,17 +291,17 @@ export function InviteClinicianDialog({
               <button
                 type="button"
                 onClick={handleClose}
-                disabled={isSubmitting}
+                disabled={inviteMutation.isPending}
                 className="w-full sm:w-auto px-4 py-2 rounded-lg bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-medium transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={inviteMutation.isPending}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-[#a78bfa] hover:bg-[#8b5cf6] text-[#09090b] text-xs font-semibold shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? (
+                {inviteMutation.isPending ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     <span>Emitiendo...</span>

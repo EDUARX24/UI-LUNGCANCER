@@ -1,6 +1,7 @@
 import { createContext, useContext, ReactNode, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authService } from "../services/auth.service";
+import { authQueryKeys } from "../hooks/useAuthQueries";
 import { getAccessToken } from "@/lib/api/client";
 import type { UserProfile, LoginPayload } from "../types";
 
@@ -26,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     refetch,
   } = useQuery<UserProfile | null>({
-    queryKey: ["authUser"],
+    queryKey: authQueryKeys.currentUser(),
     queryFn: async () => {
       const token = getAccessToken();
       if (!token) {
@@ -54,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authService.logout();
     },
     onSettled: () => {
-      queryClient.setQueryData(["authUser"], null);
+      queryClient.setQueryData(authQueryKeys.currentUser(), null);
       queryClient.clear(); // Clear all sensitive medical data from cache
     },
   });
@@ -64,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authService.logoutAll();
     },
     onSettled: () => {
-      queryClient.setQueryData(["authUser"], null);
+      queryClient.setQueryData(authQueryKeys.currentUser(), null);
       queryClient.clear();
     },
   });

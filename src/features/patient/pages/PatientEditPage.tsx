@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   Archive,
@@ -19,7 +19,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { adminService } from "@/features/admin/services/admin.service";
+import { adminQueryKeys, useAdminUserDetailQuery } from "@/features/admin/hooks/useAdmin";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { formatDateTime, formatIsoDate, getInitials } from "@/lib/formatters";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -93,9 +93,7 @@ export function PatientEditPage() {
   const unlinkMutation = useUnlinkPatientUserMutation(patientId);
 
   const linkedUserId = patientQuery.data?.user_id ?? null;
-  const linkedUserQuery = useQuery({
-    queryKey: ["patient-linked-user", linkedUserId],
-    queryFn: () => adminService.getUser(linkedUserId!),
+  const linkedUserQuery = useAdminUserDetailQuery(linkedUserId ?? "", {
     enabled: Boolean(isAdmin && linkedUserId && canReadUsers),
     retry: false,
   });
@@ -243,7 +241,7 @@ export function PatientEditPage() {
     setLinkSuccessMessage(null);
     try {
       await unlinkMutation.mutateAsync();
-      queryClient.invalidateQueries({ queryKey: ["patient-linked-user"] });
+      queryClient.invalidateQueries({ queryKey: adminQueryKeys.userDetails() });
       const confirmation = "Cuenta portal desvinculada del expediente correctamente.";
       setIsUnlinkConfirmOpen(false);
       setLinkSuccessMessage(confirmation);
@@ -648,7 +646,7 @@ export function PatientEditPage() {
         patientName={fullName}
         canReadUsers={canReadUsers}
         onLinked={() => {
-          queryClient.invalidateQueries({ queryKey: ["patient-linked-user"] });
+          queryClient.invalidateQueries({ queryKey: adminQueryKeys.userDetails() });
           setLinkSuccessMessage("Cuenta portal vinculada al expediente correctamente.");
         }}
       />

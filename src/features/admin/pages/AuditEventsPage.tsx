@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import {
   History,
   Search,
@@ -10,7 +9,7 @@ import {
   Loader2,
   ShieldCheck,
 } from "lucide-react";
-import { adminService } from "../services/admin.service";
+import { useAuditEventsQuery } from "../hooks/useAdmin";
 import { extractApiError } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/formatters";
 import { PaginationBar } from "@/components/shared/PaginationBar";
@@ -42,18 +41,14 @@ export function AuditEventsPage() {
     setAppliedFilters((prev) => ({ ...prev, target_user_id: paramTarget }));
   }, [searchParams]);
 
-  const auditQuery = useQuery({
-    queryKey: ["admin-audit-events", { page, size, ...appliedFilters }],
-    queryFn: () =>
-      adminService.listAuditEvents({
-        page,
-        size,
-        event_type: appliedFilters.event_type || undefined,
-        actor_user_id: appliedFilters.actor_user_id || undefined,
-        target_user_id: appliedFilters.target_user_id || undefined,
-        from_at: appliedFilters.from_at ? new Date(appliedFilters.from_at).toISOString() : undefined,
-        to_at: appliedFilters.to_at ? new Date(appliedFilters.to_at).toISOString() : undefined,
-      }),
+  const auditQuery = useAuditEventsQuery({
+    page,
+    size,
+    event_type: appliedFilters.event_type || undefined,
+    actor_user_id: appliedFilters.actor_user_id || undefined,
+    target_user_id: appliedFilters.target_user_id || undefined,
+    from_at: appliedFilters.from_at ? new Date(appliedFilters.from_at).toISOString() : undefined,
+    to_at: appliedFilters.to_at ? new Date(appliedFilters.to_at).toISOString() : undefined,
   });
 
   const events = auditQuery.data?.data ?? [];

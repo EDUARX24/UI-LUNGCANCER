@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
   User, 
@@ -16,89 +16,71 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { authService } from "../services/auth.service";
 import { useAuth } from "../context/AuthContext";
+import {
+  useApiHealthQuery,
+  useApiReadinessQuery,
+  useAuthSessionsQuery,
+  useRefreshTokenMutation,
+  useRevokeSessionMutation,
+  useSessionProfileQuery,
+} from "../hooks/useAuthQueries";
 import { setAuthTokens } from "@/lib/api/client";
 import { extractApiError } from "@/lib/api/errors";
 import { formatDateTime } from "@/lib/formatters";
 import { toast } from "sonner";
 import axios from "axios";
-import type { AuthSessionItem, UserProfile } from "../types";
+import type { AuthSessionItem } from "../types";
+
+function getProfileErrorMessage(error: unknown): string {
+  if (axios.isAxiosError(error)) {
+    if (error.response?.status === 401) {
+      return "No hay sesión activa o el token ha expirado. Por favor inicia sesión.";
+    }
+    return error.response?.data?.message || "Error al obtener el perfil.";
+  }
+  return "Error de conexión al obtener el perfil de usuario.";
+}
 
 export function SessionPage() {
   const navigate = useNavigate();
   const { logout, logoutAll } = useAuth();
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const isPatient = user?.roles?.includes("PATIENT");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [apiHealth, setApiHealth] = useState<string | null>(null);
-  const [dbReady, setDbReady] = useState<string | null>(null);
-  const [sessions, setSessions] = useState<AuthSessionItem[]>([]);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(false);
-  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const fetchSessions = useCallback(async () => {
-    setIsLoadingSessions(true);
-    try {
-      const data = await authService.listSessions();
-      setSessions(data);
-    } catch {
-      setSessions([]);
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  }, []);
+  const profileQuery = useSessionProfileQuery();
+  const user = profileQuery.data ?? null;
+  const isPatient = user?.roles?.includes("PATIENT");
+  const isLoading = profileQuery.isLoading;
+  const errorMessage = profileQuery.isError ? getProfileErrorMessage(profileQuery.error) : null;
 
-  const fetchProfile = useCallback(async () => {
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const data = await authService.getCurrentUser();
-      setUser(data);
-      fetchSessions();
-    } catch (err: unknown) {
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 401) {
-          setErrorMessage("No hay sesión activa o el token ha expirado. Por favor inicia sesión.");
-        } else {
-          setErrorMessage(err.response?.data?.message || "Error al obtener el perfil.");
-        }
-      } else {
-        setErrorMessage("Error de conexión al obtener el perfil de usuario.");
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [fetchSessions]);
+  const sessionsQuery = useAuthSessionsQuery({ enabled: Boolean(user) });
+  const sessions = sessionsQuery.data ?? [];
+  const isLoadingSessions = sessionsQuery.isFetching;
 
-  const checkHealth = useCallback(async () => {
-    try {
-      const res = await authService.checkHealth();
-      setApiHealth(res.status || "online");
-    } catch {
-      setApiHealth("unreachable");
-    }
+  const healthQuery = useApiHealthQuery();
+  const readinessQuery = useApiReadinessQuery();
 
-    try {
-      const readyRes = await authService.checkReadiness();
-      setDbReady(readyRes.status || "ready");
-    } catch {
-      setDbReady("unavailable");
-    }
-  }, []);
+  const apiHealth = healthQuery.isError
+    ? "unreachable"
+    : healthQuery.data?.status ?? (healthQuery.isLoading ? null : "online");
+  const dbReady = readinessQuery.isError
+    ? "unavailable"
+    : readinessQuery.data?.status ?? (readinessQuery.isLoading ? null : "ready");
 
-  useEffect(() => {
-    fetchProfile();
-    checkHealth();
-  }, [fetchProfile, checkHealth]);
+  const refreshTokenMutation = useRefreshTokenMutation();
+  const revokeSessionMutation = useRevokeSessionMutation();
+  const isRefreshing = refreshTokenMutation.isPending;
+  const revokingSessionId = revokeSessionMutation.isPending
+    ? revokeSessionMutation.variables ?? null
+    : null;
+
+  const fetchSessions = () => {
+    void sessionsQuery.refetch();
+  };
 
   const handleRevokeSession = async (session: AuthSessionItem) => {
-    setRevokingSessionId(session.id);
     try {
-      await authService.revokeSession(session.id);
+      await revokeSessionMutation.mutateAsync(session.id);
       toast.success(
         session.is_current
           ? "Sesión actual revocada. Redirigiendo al login..."
@@ -107,25 +89,18 @@ export function SessionPage() {
       if (session.is_current) {
         setAuthTokens(null, null);
         navigate("/login");
-        return;
       }
-      await fetchSessions();
     } catch (err) {
       const parsed = extractApiError(err, "No se pudo revocar la sesión.");
       toast.error(parsed.message);
-    } finally {
-      setRevokingSessionId(null);
     }
   };
 
   const handleRefreshToken = async () => {
-    setIsRefreshing(true);
-    setErrorMessage(null);
     try {
-      const tokens = await authService.refreshToken();
+      const tokens = await refreshTokenMutation.mutateAsync();
       if (tokens.access_token) {
         toast.success("Tokens renovados exitosamente (HMAC CSRF verificado)");
-        fetchProfile();
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
@@ -133,8 +108,6 @@ export function SessionPage() {
       } else {
         toast.error("Error al refrescar token");
       }
-    } finally {
-      setIsRefreshing(false);
     }
   };
 

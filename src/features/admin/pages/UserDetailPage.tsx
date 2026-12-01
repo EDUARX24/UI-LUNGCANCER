@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -24,7 +23,15 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { adminService } from "../services/admin.service";
+import {
+  useAdminUserDetailQuery,
+  useAssignUserRoleMutation,
+  useRevokeUserRoleMutation,
+  useRolesCatalogQuery,
+  useUpdateAdminUserMutation,
+  useUpdateAdminUserStatusMutation,
+  useUserAuditEventsQuery,
+} from "../hooks/useAdmin";
 import { userUpdateSchema, type UserUpdateFormData } from "../schemas/admin.schemas";
 import type { UpdatableUserStatus } from "../types";
 import { extractApiError } from "@/lib/api/errors";
@@ -37,7 +44,6 @@ type DossierTab = "overview" | "rbac" | "audit";
 export function UserDetailPage() {
   const { userId = "" } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DossierTab>("overview");
@@ -45,27 +51,16 @@ export function UserDetailPage() {
   const [selectedRoleToAdd, setSelectedRoleToAdd] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const userQuery = useQuery({
-    queryKey: ["admin-user", userId],
-    queryFn: () => adminService.getUser(userId),
-    enabled: Boolean(userId),
-  });
+  const userQuery = useAdminUserDetailQuery(userId);
 
-  const rolesCatalogQuery = useQuery({
-    queryKey: ["admin-roles-catalog"],
-    queryFn: () => adminService.listRoles(1, 50),
+  const rolesCatalogQuery = useRolesCatalogQuery(1, 50, {
     staleTime: 5 * 60 * 1000,
   });
 
-  const userAuditQuery = useQuery({
-    queryKey: ["admin-user-audit", userId],
-    queryFn: () =>
-      adminService.listAuditEvents({
-        page: 1,
-        size: 15,
-        target_user_id: userId,
-      }),
-    enabled: Boolean(userId) && activeTab === "audit",
+  const userAuditQuery = useUserAuditEventsQuery(userId, {
+    page: 1,
+    size: 15,
+    enabled: activeTab === "audit",
   });
 
   const {
@@ -92,66 +87,76 @@ export function UserDetailPage() {
     }
   }, [userQuery.data, reset]);
 
-  const updateMutation = useMutation({
-    mutationFn: (payload: UserUpdateFormData) => adminService.updateUser(userId, payload),
-    onSuccess: (updated) => {
-      setFormError(null);
-      queryClient.setQueryData(["admin-user", userId], updated);
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success("Datos del usuario actualizados correctamente.");
-    },
-    onError: (err) => {
-      const parsed = extractApiError(err, "No se pudieron guardar los cambios del usuario.");
-      if (parsed.status === 409) {
-        setFormError("El correo electrónico ya está en uso por otra cuenta.");
-      } else {
-        setFormError(parsed.message);
-      }
-      toast.error(parsed.message);
-    },
-  });
+  const baseUpdateMutation = useUpdateAdminUserMutation(userId);
+  const updateMutation = {
+    isPending: baseUpdateMutation.isPending,
+    mutate: (payload: UserUpdateFormData) =>
+      baseUpdateMutation.mutate(payload, {
+        onSuccess: () => {
+          setFormError(null);
+          toast.success("Datos del usuario actualizados correctamente.");
+        },
+        onError: (err) => {
+          const parsed = extractApiError(err, "No se pudieron guardar los cambios del usuario.");
+          if (parsed.status === 409) {
+            setFormError("El correo electrónico ya está en uso por otra cuenta.");
+          } else {
+            setFormError(parsed.message);
+          }
+          toast.error(parsed.message);
+        },
+      }),
+  };
 
-  const statusMutation = useMutation({
-    mutationFn: (status: UpdatableUserStatus) =>
-      adminService.updateUserStatus(userId, { status }),
-    onSuccess: (updated) => {
-      setIsStatusMenuOpen(false);
-      queryClient.setQueryData(["admin-user", userId], updated);
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success(`Estado actualizado a "${updated.status}".`);
-    },
-    onError: (err) => {
-      const parsed = extractApiError(err, "No se pudo cambiar el estado de la cuenta.");
-      toast.error(parsed.message);
-    },
-  });
+  const baseStatusMutation = useUpdateAdminUserStatusMutation();
+  const statusMutation = {
+    isPending: baseStatusMutation.isPending,
+    mutate: (status: UpdatableUserStatus) =>
+      baseStatusMutation.mutate(
+        { userId, status },
+        {
+          onSuccess: (updated) => {
+            setIsStatusMenuOpen(false);
+            toast.success(`Estado actualizado a "${updated.status}".`);
+          },
+          onError: (err) => {
+            const parsed = extractApiError(err, "No se pudo cambiar el estado de la cuenta.");
+            toast.error(parsed.message);
+          },
+        }
+      ),
+  };
 
-  const assignRoleMutation = useMutation({
-    mutationFn: (roleCode: string) => adminService.assignUserRole(userId, roleCode),
-    onSuccess: (_, roleCode) => {
-      setSelectedRoleToAdd("");
-      queryClient.invalidateQueries({ queryKey: ["admin-user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success(`Rol ${roleCode} asignado correctamente.`);
-    },
-    onError: (err) => {
-      const parsed = extractApiError(err, "No se pudo asignar el rol.");
-      toast.error(parsed.message);
-    },
-  });
+  const baseAssignRoleMutation = useAssignUserRoleMutation(userId);
+  const assignRoleMutation = {
+    isPending: baseAssignRoleMutation.isPending,
+    mutate: (roleCode: string) =>
+      baseAssignRoleMutation.mutate(roleCode, {
+        onSuccess: () => {
+          setSelectedRoleToAdd("");
+          toast.success(`Rol ${roleCode} asignado correctamente.`);
+        },
+        onError: (err) => {
+          const parsed = extractApiError(err, "No se pudo asignar el rol.");
+          toast.error(parsed.message);
+        },
+      }),
+  };
 
-  const revokeRoleMutation = useMutation({
-    mutationFn: (roleCode: string) => adminService.revokeUserRole(userId, roleCode),
-    onSuccess: (_, roleCode) => {
-      queryClient.invalidateQueries({ queryKey: ["admin-user", userId] });
-      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      toast.success(`Rol ${roleCode} revocado correctamente.`);
-    },
-    onError: (err) => {
-      const parsed = extractApiError(err, "No se pudo revocar el rol.");
-      toast.error(parsed.message);
-    },
-  });
+  const baseRevokeRoleMutation = useRevokeUserRoleMutation(userId);
+  const revokeRoleMutation = {
+    isPending: baseRevokeRoleMutation.isPending,
+    mutate: (roleCode: string) =>
+      baseRevokeRoleMutation.mutate(roleCode, {
+        onSuccess: () => {
+          toast.success(`Rol ${roleCode} revocado correctamente.`);
+        },
+        onError: (err) => {
+          const parsed = extractApiError(err, "No se pudo revocar el rol.");
+          toast.error(parsed.message);
+        },
+      }),
+  };
 
   const user = userQuery.data;
   const isSelf = currentUser?.id === user?.id;

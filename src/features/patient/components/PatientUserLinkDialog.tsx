@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
   Check,
@@ -13,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-import { adminService } from "@/features/admin/services/admin.service";
+import { useAdminUsersListQuery } from "@/features/admin/hooks/useAdmin";
 import type { AdminUserItem } from "@/features/admin/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -84,18 +83,16 @@ export function PatientUserLinkDialog({
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const usersQuery = useQuery({
-    queryKey: ["patient-link-candidates", { page, size, search: debouncedSearch }],
-    queryFn: () =>
-      adminService.listUsers({
-        page,
-        size,
-        status: "active",
-        role: "PATIENT",
-        search: debouncedSearch,
-      }),
-    enabled: open && canReadUsers,
-  });
+  const usersQuery = useAdminUsersListQuery(
+    {
+      page,
+      size,
+      status: "active",
+      role: "PATIENT",
+      search: debouncedSearch,
+    },
+    { enabled: open && canReadUsers }
+  );
 
   if (!open) return null;
 

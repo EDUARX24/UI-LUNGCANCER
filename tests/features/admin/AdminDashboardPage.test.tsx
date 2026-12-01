@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AdminDashboardPage } from "@/features/admin/pages/AdminDashboardPage";
 
 // Mock sonner toast
@@ -14,13 +15,22 @@ vi.mock("sonner", () => ({
   },
 }));
 
-describe("AdminDashboardPage Component", () => {
-  it("renders clinical command bar, status badge and action buttons", () => {
-    render(
+function renderDashboard() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
       <MemoryRouter>
         <AdminDashboardPage />
       </MemoryRouter>
-    );
+    </QueryClientProvider>
+  );
+}
+
+describe("AdminDashboardPage Component", () => {
+  it("renders clinical command bar, status badge and action buttons", () => {
+    renderDashboard();
 
     expect(
       screen.getByRole("heading", { name: /Panel de Control de Administración Clínica/i })
@@ -34,11 +44,7 @@ describe("AdminDashboardPage Component", () => {
   });
 
   it("renders all 4 clinical KPIs with accurate values and badges", () => {
-    render(
-      <MemoryRouter>
-        <AdminDashboardPage />
-      </MemoryRouter>
-    );
+    renderDashboard();
 
     // KPI 1
     expect(screen.getByText(/Estudios TC Procesados Hoy/i)).toBeInTheDocument();
@@ -63,11 +69,7 @@ describe("AdminDashboardPage Component", () => {
   });
 
   it("renders 24h performance chart and allows toggling range tabs", () => {
-    render(
-      <MemoryRouter>
-        <AdminDashboardPage />
-      </MemoryRouter>
-    );
+    renderDashboard();
 
     expect(
       screen.getByText(/Rendimiento de Inferencia & Volumen TC/i)
@@ -80,11 +82,7 @@ describe("AdminDashboardPage Component", () => {
   });
 
   it("renders real-time studies queue worklist table", () => {
-    render(
-      <MemoryRouter>
-        <AdminDashboardPage />
-      </MemoryRouter>
-    );
+    renderDashboard();
 
     expect(screen.getByText(/Cola de Estudios TC en Tiempo Real/i)).toBeInTheDocument();
     expect(screen.getByText("TC-2024-8901")).toBeInTheDocument();
@@ -94,11 +92,7 @@ describe("AdminDashboardPage Component", () => {
   });
 
   it("renders DICOM infrastructure health and live audit stream", () => {
-    render(
-      <MemoryRouter>
-        <AdminDashboardPage />
-      </MemoryRouter>
-    );
+    renderDashboard();
 
     expect(screen.getByText(/Infraestructura & Servicios DICOM/i)).toBeInTheDocument();
     expect(screen.getByText(/PACS Central Hospitalario/i)).toBeInTheDocument();
@@ -109,11 +103,7 @@ describe("AdminDashboardPage Component", () => {
   });
 
   it("opens the clinician invitation modal when clicking '+ Invitar Facultativo'", () => {
-    render(
-      <MemoryRouter>
-        <AdminDashboardPage />
-      </MemoryRouter>
-    );
+    renderDashboard();
 
     const inviteBtn = screen.getByRole("button", { name: /\+ Invitar Facultativo/i });
     fireEvent.click(inviteBtn);

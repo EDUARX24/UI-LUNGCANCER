@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { Shield, KeyRound, RefreshCw, AlertCircle, Loader2, Users } from "lucide-react";
-import { adminService } from "../services/admin.service";
+import { usePermissionsCatalogQuery, useRolesCatalogQuery } from "../hooks/useAdmin";
 import { extractApiError } from "@/lib/api/errors";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -13,15 +12,8 @@ export function RolesPermissionsPage() {
   const [permsPage, setPermsPage] = useState(1);
   const [permsSize, setPermsSize] = useState(10);
 
-  const rolesQuery = useQuery({
-    queryKey: ["admin-roles", { page: rolesPage, size: rolesSize }],
-    queryFn: () => adminService.listRoles(rolesPage, rolesSize),
-  });
-
-  const permissionsQuery = useQuery({
-    queryKey: ["admin-permissions", { page: permsPage, size: permsSize }],
-    queryFn: () => adminService.listPermissions(permsPage, permsSize),
-  });
+  const rolesQuery = useRolesCatalogQuery(rolesPage, rolesSize);
+  const permissionsQuery = usePermissionsCatalogQuery(permsPage, permsSize);
 
   const roles = rolesQuery.data?.data ?? [];
   const rolesTotal = rolesQuery.data?.total ?? 0;
