@@ -4,21 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b] disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-[#06B6D4] text-[#090D16] font-semibold hover:bg-[#22D3EE] shadow-sm",
-        destructive: "bg-[#F43F5E] text-white hover:bg-[#E11D48] shadow-sm",
-        outline: "border border-[#1E293B] bg-transparent text-[#F8FAFC] hover:bg-[#1E293B] hover:text-white",
-        secondary: "bg-[#1E293B] text-[#F8FAFC] hover:bg-[#334155]",
-        ghost: "text-[#94A3B8] hover:bg-[#1E293B] hover:text-[#F8FAFC]",
-        link: "text-[#06B6D4] underline-offset-4 hover:underline",
+        default:
+          "bg-[#a78bfa] text-[#0a0012] font-semibold hover:bg-[#c4b5fd] shadow-sm",
+        destructive:
+          "bg-[#dc2626] text-[#fafafa] font-semibold hover:bg-[#b91c1c] shadow-sm",
+        outline:
+          "border border-[#27272a] bg-[#121215] text-[#fafafa] hover:bg-[#18181b] hover:text-[#fafafa]",
+        secondary:
+          "border border-[#27272a] bg-[#18181b] text-[#fafafa] hover:bg-[#27272a]",
+        ghost:
+          "text-[#a1a1aa] hover:bg-[#18181b] hover:text-[#fafafa]",
+        link: "text-[#a78bfa] underline-offset-4 hover:underline hover:text-[#c4b5fd]",
       },
       size: {
         default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
+        sm: "h-9 rounded-lg px-3",
+        lg: "h-11 rounded-lg px-8",
         icon: "h-10 w-10",
       },
     },

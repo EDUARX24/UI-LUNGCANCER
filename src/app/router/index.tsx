@@ -1,26 +1,103 @@
+import { lazy, type ComponentType } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import App from "@/App";
 import { AuthLayout } from "@/app/layouts/AuthLayout";
 import { ClinicalLayout } from "@/app/layouts/ClinicalLayout";
-import { LoginPage } from "@/features/auth/pages/LoginPage";
-import { ForgotPasswordPage } from "@/features/auth/pages/ForgotPasswordPage";
-import { ResetPasswordPage } from "@/features/auth/pages/ResetPasswordPage";
-import { ActivateAccountPage } from "@/features/auth/pages/ActivateAccountPage";
-import { SessionPage } from "@/features/auth/pages/SessionPage";
-import { ForbiddenPage } from "@/features/auth/pages/ForbiddenPage";
-import { AdminDashboardPage } from "@/features/admin/pages/AdminDashboardPage";
-import { UsersDirectoryPage } from "@/features/admin/pages/UsersDirectoryPage";
-import { UserDetailPage } from "@/features/admin/pages/UserDetailPage";
-import { RolesPermissionsPage } from "@/features/admin/pages/RolesPermissionsPage";
-import { AuditEventsPage } from "@/features/admin/pages/AuditEventsPage";
-import { PatientsDirectoryPage } from "@/features/patient/pages/PatientsDirectoryPage";
-import { PatientCreatePage } from "@/features/patient/pages/PatientCreatePage";
-import { PatientEditPage } from "@/features/patient/pages/PatientEditPage";
-import { MyPatientRecordPage } from "@/features/patient/pages/MyPatientRecordPage";
-import { PatientStudiesPage } from "@/features/patient/pages/PatientStudiesPage";
-import { RootRedirect } from "./RootRedirect";
+import { RouteSuspense } from "@/components/shared/RouteSuspenseFallback";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/features/auth/components/PublicOnlyRoute";
+import { RootRedirect } from "./RootRedirect";
+
+function lazyPage<TModule>(
+  loader: () => Promise<TModule>,
+  selector: (module: TModule) => ComponentType
+) {
+  return lazy(() =>
+    loader().then((module) => ({
+      default: selector(module),
+    }))
+  );
+}
+
+// Public & auth pages (loaded on demand)
+const LoginPage = lazyPage(
+  () => import("@/features/auth/pages/LoginPage"),
+  (m) => m.LoginPage
+);
+const ForgotPasswordPage = lazyPage(
+  () => import("@/features/auth/pages/ForgotPasswordPage"),
+  (m) => m.ForgotPasswordPage
+);
+const ResetPasswordPage = lazyPage(
+  () => import("@/features/auth/pages/ResetPasswordPage"),
+  (m) => m.ResetPasswordPage
+);
+const ActivateAccountPage = lazyPage(
+  () => import("@/features/auth/pages/ActivateAccountPage"),
+  (m) => m.ActivateAccountPage
+);
+const SessionPage = lazyPage(
+  () => import("@/features/auth/pages/SessionPage"),
+  (m) => m.SessionPage
+);
+const ForbiddenPage = lazyPage(
+  () => import("@/features/auth/pages/ForbiddenPage"),
+  (m) => m.ForbiddenPage
+);
+const NotFoundPage = lazyPage(
+  () => import("@/features/auth/pages/NotFoundPage"),
+  (m) => m.NotFoundPage
+);
+
+// ADMIN portal pages
+const AdminDashboardPage = lazyPage(
+  () => import("@/features/admin/pages/AdminDashboardPage"),
+  (m) => m.AdminDashboardPage
+);
+const UsersDirectoryPage = lazyPage(
+  () => import("@/features/admin/pages/UsersDirectoryPage"),
+  (m) => m.UsersDirectoryPage
+);
+const UserDetailPage = lazyPage(
+  () => import("@/features/admin/pages/UserDetailPage"),
+  (m) => m.UserDetailPage
+);
+const RolesPermissionsPage = lazyPage(
+  () => import("@/features/admin/pages/RolesPermissionsPage"),
+  (m) => m.RolesPermissionsPage
+);
+const AuditEventsPage = lazyPage(
+  () => import("@/features/admin/pages/AuditEventsPage"),
+  (m) => m.AuditEventsPage
+);
+const PatientsDirectoryPage = lazyPage(
+  () => import("@/features/patient/pages/PatientsDirectoryPage"),
+  (m) => m.PatientsDirectoryPage
+);
+const PatientCreatePage = lazyPage(
+  () => import("@/features/patient/pages/PatientCreatePage"),
+  (m) => m.PatientCreatePage
+);
+const PatientEditPage = lazyPage(
+  () => import("@/features/patient/pages/PatientEditPage"),
+  (m) => m.PatientEditPage
+);
+
+// PATIENT portal pages
+const MyPatientRecordPage = lazyPage(
+  () => import("@/features/patient/pages/MyPatientRecordPage"),
+  (m) => m.MyPatientRecordPage
+);
+const PatientStudiesPage = lazyPage(
+  () => import("@/features/patient/pages/PatientStudiesPage"),
+  (m) => m.PatientStudiesPage
+);
+
+// RADIOLOGIST portal pages
+const RadiologistWelcomePage = lazyPage(
+  () => import("@/features/radiology/pages/RadiologistWelcomePage"),
+  (m) => m.RadiologistWelcomePage
+);
 
 export const router = createBrowserRouter([
   {
@@ -37,8 +114,20 @@ export const router = createBrowserRouter([
           {
             path: "admin",
             element: (
-              <ProtectedRoute requiredRoles={["ADMIN", "RADIOLOGIST"]}>
-                <AdminDashboardPage />
+              <ProtectedRoute requiredRoles={["ADMIN"]}>
+                <RouteSuspense label="Cargando consola administrativa...">
+                  <AdminDashboardPage />
+                </RouteSuspense>
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "radiologist",
+            element: (
+              <ProtectedRoute requiredRoles={["RADIOLOGIST"]}>
+                <RouteSuspense label="Cargando estación radiológica...">
+                  <RadiologistWelcomePage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -46,7 +135,9 @@ export const router = createBrowserRouter([
             path: "admin/users",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <UsersDirectoryPage />
+                <RouteSuspense label="Cargando directorio de usuarios...">
+                  <UsersDirectoryPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -54,7 +145,9 @@ export const router = createBrowserRouter([
             path: "admin/users/:userId",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <UserDetailPage />
+                <RouteSuspense label="Cargando detalle de usuario...">
+                  <UserDetailPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -62,7 +155,9 @@ export const router = createBrowserRouter([
             path: "admin/roles",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <RolesPermissionsPage />
+                <RouteSuspense label="Cargando matriz de roles...">
+                  <RolesPermissionsPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -70,7 +165,9 @@ export const router = createBrowserRouter([
             path: "admin/audit",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <AuditEventsPage />
+                <RouteSuspense label="Cargando auditoría del sistema...">
+                  <AuditEventsPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -78,7 +175,9 @@ export const router = createBrowserRouter([
             path: "admin/patients",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <PatientsDirectoryPage />
+                <RouteSuspense label="Cargando directorio de pacientes...">
+                  <PatientsDirectoryPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -86,7 +185,9 @@ export const router = createBrowserRouter([
             path: "admin/patients/new",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <PatientCreatePage />
+                <RouteSuspense label="Cargando registro de paciente...">
+                  <PatientCreatePage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -94,7 +195,9 @@ export const router = createBrowserRouter([
             path: "admin/patients/:patientId",
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
-                <PatientEditPage />
+                <RouteSuspense label="Cargando expediente clínico...">
+                  <PatientEditPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -102,15 +205,19 @@ export const router = createBrowserRouter([
             path: "my-record",
             element: (
               <ProtectedRoute requiredRoles={["PATIENT"]}>
-                <MyPatientRecordPage />
+                <RouteSuspense label="Cargando expediente personal...">
+                  <MyPatientRecordPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
           {
             path: "my-studies",
             element: (
-              <ProtectedRoute requiredRoles={["PATIENT", "ADMIN"]}>
-                <PatientStudiesPage />
+              <ProtectedRoute requiredRoles={["PATIENT"]}>
+                <RouteSuspense label="Cargando portal de estudios...">
+                  <PatientStudiesPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -118,7 +225,9 @@ export const router = createBrowserRouter([
             path: "session",
             element: (
               <ProtectedRoute>
-                <SessionPage />
+                <RouteSuspense label="Cargando seguridad de sesión...">
+                  <SessionPage />
+                </RouteSuspense>
               </ProtectedRoute>
             ),
           },
@@ -131,7 +240,9 @@ export const router = createBrowserRouter([
             path: "login",
             element: (
               <PublicOnlyRoute>
-                <LoginPage />
+                <RouteSuspense variant="auth" label="Cargando inicio de sesión...">
+                  <LoginPage />
+                </RouteSuspense>
               </PublicOnlyRoute>
             ),
           },
@@ -139,21 +250,43 @@ export const router = createBrowserRouter([
             path: "forgot-password",
             element: (
               <PublicOnlyRoute>
-                <ForgotPasswordPage />
+                <RouteSuspense variant="auth" label="Cargando recuperación de acceso...">
+                  <ForgotPasswordPage />
+                </RouteSuspense>
               </PublicOnlyRoute>
             ),
           },
           {
             path: "reset-password",
-            element: <ResetPasswordPage />,
+            element: (
+              <RouteSuspense variant="auth" label="Cargando restablecimiento...">
+                <ResetPasswordPage />
+              </RouteSuspense>
+            ),
           },
           {
             path: "activate",
-            element: <ActivateAccountPage />,
+            element: (
+              <RouteSuspense variant="auth" label="Cargando activación de cuenta...">
+                <ActivateAccountPage />
+              </RouteSuspense>
+            ),
           },
           {
             path: "forbidden",
-            element: <ForbiddenPage />,
+            element: (
+              <RouteSuspense variant="auth" label="Cargando página de acceso...">
+                <ForbiddenPage />
+              </RouteSuspense>
+            ),
+          },
+          {
+            path: "*",
+            element: (
+              <RouteSuspense variant="auth" label="Cargando vista...">
+                <NotFoundPage />
+              </RouteSuspense>
+            ),
           },
         ],
       },

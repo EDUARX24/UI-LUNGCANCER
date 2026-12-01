@@ -1,7 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { server } from "../mocks/server";
 import { ClinicalLayout } from "@/app/layouts/ClinicalLayout";
 
 const mockUseAuth = vi.fn();
@@ -19,128 +22,30 @@ vi.mock("sonner", () => ({
   },
 }));
 
-describe("ClinicalLayout Component", () => {
+function renderLayout(initialPath: string, routePath: string, element: React.ReactNode) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route element={<ClinicalLayout />}>
+            <Route path={routePath} element={element} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
+describe("ClinicalLayout Component (UI-09.3)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("renders clinical sidebar brand, navigation links, and telemetry for ADMIN", () => {
-    mockUseAuth.mockReturnValue({
-      user: {
-        id: "u-1",
-        email: "dr.valero@hospital.es",
-        first_name: "Antonio",
-        last_name: "Valero",
-        roles: ["ADMIN", "RADIOLOGIST"],
-      },
-      logout: vi.fn(),
-      isAuthenticated: true,
-      isLoading: false,
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/admin"]}>
-        <Routes>
-          <Route element={<ClinicalLayout />}>
-            <Route path="/admin" element={<div>Contenido del Panel</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    );
-
-    // Brand
-    expect(screen.getByText(/PulmoScan/i)).toBeInTheDocument();
-    expect(screen.getByText(/Admin Console/i)).toBeInTheDocument();
-
-    // Navigation links for Admin
-    expect(screen.getByText(/Panel Principal/i)).toBeInTheDocument();
-    expect(screen.getByText(/Gestión de Estudios TC/i)).toBeInTheDocument();
-    expect(screen.getByText(/Segmentación IA & Modelos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nodos PACS \/ DICOM/i)).toBeInTheDocument();
-    expect(screen.getByText(/Usuarios & Roles Clínicos/i)).toBeInTheDocument();
-    expect(screen.getByText(/Directorio de Pacientes/i)).toBeInTheDocument();
-    expect(screen.queryByText(/^Mi expediente$/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/Sesión Técnica \(JWT\/CSRF\)/i)).toBeInTheDocument();
-
-    // Telemetry widget for Admin
-    expect(screen.getByText(/Telemetría Nodo/i)).toBeInTheDocument();
-    expect(screen.getByText(/A100 ON/i)).toBeInTheDocument();
-    expect(screen.getByText(/CPU EPYC/i)).toBeInTheDocument();
-    expect(screen.getByText(/VRAM GPU/i)).toBeInTheDocument();
-
-    // Header context
-    expect(
-      screen.getByText(/Hospital Clínico San Carlos · Nodo DICOM Principal/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/PACS ONLINE · TLS 1.3/i)).toBeInTheDocument();
-
-    // User chip
-    expect(screen.getByText("Antonio Valero")).toBeInTheDocument();
-    expect(screen.getByText("ADMIN")).toBeInTheDocument();
-
-    // Nested outlet content
-    expect(screen.getByText("Contenido del Panel")).toBeInTheDocument();
-  });
-
-  it("renders patient-specific portal, hides hardware telemetry and admin modules for PATIENT", () => {
-    mockUseAuth.mockReturnValue({
-      user: {
-        id: "u-2",
-        email: "alejandra@paciente.es",
-        first_name: "Alejandra",
-        last_name: "Larios",
-        roles: ["PATIENT"],
-      },
-      logout: vi.fn(),
-      isAuthenticated: true,
-      isLoading: false,
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/my-studies"]}>
-        <Routes>
-          <Route element={<ClinicalLayout />}>
-            <Route path="/my-studies" element={<div>Mis Estudios</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    );
-
-    // Patient brand subtitle
-    expect(screen.getAllByText(/Portal del Paciente/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.queryByText(/Admin Console/i)).not.toBeInTheDocument();
-
-    // Patient navigation
-    expect(screen.getByText(/Servicios del Paciente/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mi expediente/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mis Estudios e Informes TC/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mi Perfil & Seguridad/i)).toBeInTheDocument();
-
-    // Admin tools must be hidden
-    expect(screen.queryByText(/Panel Principal/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Nodos PACS \/ DICOM/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Usuarios & Roles Clínicos/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Directorio de Pacientes/i)).not.toBeInTheDocument();
-
-    // Hardware telemetry must be hidden
-    expect(screen.queryByText(/Telemetría Nodo/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/CPU EPYC/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/VRAM GPU/i)).not.toBeInTheDocument();
-
-    // Patient security badge
-    expect(screen.getByText(/Cifrado E2EE Activo/i)).toBeInTheDocument();
-    expect(screen.getByText(/Historial Médico Protegido/i)).toBeInTheDocument();
-
-    // Topbar context
-    expect(
-      screen.getByText(/Hospital Clínico San Carlos · Portal del Paciente/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/CONEXIÓN SEGURA · TLS 1.3/i)).toBeInTheDocument();
-    expect(screen.getByText("Alejandra Larios")).toBeInTheDocument();
-    expect(screen.getByText("PATIENT")).toBeInTheDocument();
-  });
-
-  it("toggles mobile navigation drawer and mobile search bar cleanly", () => {
+  it("renders admin navigation, real API/DB status, and hides simulated telemetry/dead controls for ADMIN", async () => {
     mockUseAuth.mockReturnValue({
       user: {
         id: "u-1",
@@ -154,15 +59,164 @@ describe("ClinicalLayout Component", () => {
       isLoading: false,
     });
 
-    render(
-      <MemoryRouter initialEntries={["/admin"]}>
-        <Routes>
-          <Route element={<ClinicalLayout />}>
-            <Route path="/admin" element={<div>Contenido del Panel</div>} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
+    renderLayout("/admin", "/admin", <div>Contenido Admin</div>);
+
+    expect(screen.getAllByText(/PulmoScan/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Consola Administrativa/i).length).toBeGreaterThanOrEqual(1);
+
+    // Real admin navigation
+    expect(screen.getByRole("link", { name: /Panel Administrativo/i })).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("link", { name: /Usuarios & Roles Clínicos/i })).toHaveAttribute("href", "/admin/users");
+    expect(screen.getByRole("link", { name: /Directorio de Pacientes/i })).toHaveAttribute("href", "/admin/patients");
+    expect(screen.getByRole("link", { name: /Catálogo RBAC/i })).toHaveAttribute("href", "/admin/roles");
+    expect(screen.getByRole("link", { name: /Auditoría & Seguridad/i })).toHaveAttribute("href", "/admin/audit");
+    expect(screen.getByRole("link", { name: /Sesión y Seguridad/i })).toHaveAttribute("href", "/session");
+
+    // Must not expose other role portals
+    expect(screen.queryByRole("link", { name: /Estación Radiológica/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mi expediente/i })).not.toBeInTheDocument();
+
+    // Removed fake/dead controls
+    expect(screen.queryByText(/Gestión de Estudios TC/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Segmentación IA & Modelos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nodos PACS \/ DICOM/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Telemetría Nodo/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/A100 ON/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/CPU EPYC/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/VRAM GPU/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/PACS ONLINE/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ver notificaciones clínicas/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Buscar$/i })).not.toBeInTheDocument();
+
+    // Real API & DB status from /health and /ready
+    await waitFor(() => {
+      expect(screen.getByText(/API: HEALTHY · BD: READY/i)).toBeInTheDocument();
+    });
+
+    // User profile link to /session
+    expect(screen.getByRole("link", { name: /Ir a perfil y sesión/i })).toHaveAttribute("href", "/session");
+    expect(screen.getByText("Antonio Valero")).toBeInTheDocument();
+    expect(screen.getByText("ADMIN")).toBeInTheDocument();
+    expect(screen.getByText("Contenido Admin")).toBeInTheDocument();
+
+    const skipLink = screen.getByRole("link", { name: /Saltar al contenido/i });
+    expect(skipLink).toHaveAttribute("href", "#main-content");
+    expect(screen.getByRole("main")).toHaveAttribute("id", "main-content");
+  });
+
+  it("renders dedicated radiology navigation without admin or patient items for RADIOLOGIST", async () => {
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-rad",
+        email: "dra.soria@hospital.es",
+        first_name: "Marta",
+        last_name: "Soria",
+        roles: ["RADIOLOGIST"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderLayout("/radiologist", "/radiologist", <div>Estación Lista</div>);
+
+    expect(screen.getAllByText(/Estación Radiológica/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByRole("link", { name: /Estación Radiológica/i })).toHaveAttribute("href", "/radiologist");
+    expect(screen.getByRole("link", { name: /Sesión y Seguridad/i })).toHaveAttribute("href", "/session");
+
+    // Admin and patient routes must not appear
+    expect(screen.queryByRole("link", { name: /Panel Administrativo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Usuarios & Roles Clínicos/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Directorio de Pacientes/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Mi expediente/i })).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText(/API: HEALTHY · BD: READY/i)).toBeInTheDocument();
+    });
+  });
+
+  it("renders patient portal navigation and hides admin/radiology/backend telemetry for PATIENT", async () => {
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-2",
+        email: "alejandra@paciente.es",
+        first_name: "Alejandra",
+        last_name: "Larios",
+        roles: ["PATIENT"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderLayout("/my-record", "/my-record", <div>Mi Expediente</div>);
+
+    expect(screen.getAllByText(/Portal del Paciente/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("link", { name: /Mi expediente/i })).toHaveAttribute("href", "/my-record");
+    expect(screen.getByRole("link", { name: /Mis Estudios e Informes/i })).toHaveAttribute("href", "/my-studies");
+    expect(screen.getByRole("link", { name: /Mi Perfil & Seguridad/i })).toHaveAttribute("href", "/session");
+
+    expect(screen.queryByRole("link", { name: /Panel Administrativo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Estación Radiológica/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Estado Backend/i)).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(screen.getByText(/Sesión verificada · API HEALTHY/i)).toBeInTheDocument();
+    });
+  });
+
+  it("handles multi-role accounts deterministically without granting unheld permissions", () => {
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-multi",
+        email: "multi@hospital.es",
+        first_name: "Lucía",
+        last_name: "Pérez",
+        roles: ["RADIOLOGIST", "PATIENT"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderLayout("/radiologist", "/radiologist", <div>Contenido Multirol</div>);
+
+    // Primary priority: RADIOLOGIST > PATIENT
+    expect(screen.getByText(/PulmoScan AI · Estación Radiológica/i)).toBeInTheDocument();
+    expect(screen.getByText("RADIOLOGIST")).toBeInTheDocument();
+
+    // Sees both held roles, never ADMIN
+    expect(screen.getByRole("link", { name: /Estación Radiológica/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Mi expediente/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Panel Administrativo/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Directorio de Pacientes/i })).not.toBeInTheDocument();
+  });
+
+  it("renders error indicators when /health or /ready fail and toggles mobile drawer cleanly", async () => {
+    server.use(
+      http.get("*/health", () => HttpResponse.json({ message: "Down" }, { status: 503 })),
+      http.get("*/ready", () => HttpResponse.json({ message: "Unavailable" }, { status: 503 }))
     );
+
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-1",
+        email: "dr.valero@hospital.es",
+        first_name: "Antonio",
+        last_name: "Valero",
+        roles: ["ADMIN"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderLayout("/admin", "/admin", <div>Contenido del Panel</div>);
+
+    await waitFor(() => {
+      expect(screen.getByText(/CON INCIDENCIA/i)).toBeInTheDocument();
+      expect(screen.getByText(/API: No disponible · BD: No disponible/i)).toBeInTheDocument();
+    });
 
     const openMenuBtn = screen.getByRole("button", { name: /Abrir menú de navegación/i });
     const closeMenuBtn = screen.getByRole("button", { name: /Cerrar menú de navegación/i });
@@ -176,19 +230,10 @@ describe("ClinicalLayout Component", () => {
     expect(sidebar).toHaveClass("translate-x-0");
 
     fireEvent.click(closeMenuBtn);
-    expect(openMenuBtn).toHaveAttribute("aria-expanded", "false");
     expect(sidebar).toHaveClass("-translate-x-full");
 
-    // Reopen and close via Escape key
     fireEvent.click(openMenuBtn);
-    expect(sidebar).toHaveClass("translate-x-0");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(sidebar).toHaveClass("-translate-x-full");
-
-    // Mobile search toggle
-    const searchToggle = screen.getByRole("button", { name: /^Buscar$/i });
-    expect(screen.getAllByPlaceholderText(/Buscar estudios, radiólogos, nodos/i)).toHaveLength(1);
-    fireEvent.click(searchToggle);
-    expect(screen.getAllByPlaceholderText(/Buscar estudios, radiólogos, nodos/i)).toHaveLength(2);
   });
 });

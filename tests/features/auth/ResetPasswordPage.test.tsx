@@ -17,6 +17,10 @@ describe("ResetPasswordPage Component", () => {
     expect(screen.getByLabelText(/^Confirmar nueva contraseña/i)).toBeInTheDocument();
     expect(screen.getByText(/Parámetros Criptográficos/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Guardar nueva contraseña/i })).toBeInTheDocument();
+    expect(screen.getByText(/Portal Clínico LungSeg · Acceso por rol/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Nodo DICOM PACS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/PACS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/DICOM/i)).not.toBeInTheDocument();
   });
 
   it("submits passwords matching requirements and shows success", async () => {

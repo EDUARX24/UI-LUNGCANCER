@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDialogAccessibility } from "@/lib/hooks/useDialogAccessibility";
 import { useLinkPatientUserMutation } from "../hooks/usePatients";
 import { formatPatientLinkErrorMessage } from "../schemas/patient.schemas";
 
@@ -46,19 +47,23 @@ export function PatientUserLinkDialog({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [linkError, setLinkError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const linkMutation = useLinkPatientUserMutation(patientId);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !linkMutation.isPending) {
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, linkMutation.isPending, onOpenChange]);
+  const handleClose = useCallback(() => {
+    if (linkMutation.isPending) return;
+    onOpenChange(false);
+  }, [linkMutation.isPending, onOpenChange]);
+
+  useDialogAccessibility({
+    open,
+    onClose: handleClose,
+    containerRef: dialogRef,
+    initialFocusRef: searchInputRef,
+    preventClose: linkMutation.isPending,
+  });
 
   useEffect(() => {
     if (!open) {
@@ -103,11 +108,6 @@ export function PatientUserLinkDialog({
   const isCandidateEligible = (candidate: AdminUserItem): boolean =>
     candidate.status === "active" && candidate.roles.includes("PATIENT");
 
-  const handleClose = () => {
-    if (linkMutation.isPending) return;
-    onOpenChange(false);
-  };
-
   const handleConfirmLink = async () => {
     if (!selectedUser || !isCandidateEligible(selectedUser) || linkMutation.isPending) return;
     setLinkError(null);
@@ -135,17 +135,20 @@ export function PatientUserLinkDialog({
         className="fixed inset-0 bg-black/75 backdrop-blur-sm"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="patient-link-dialog-title"
-        className="relative z-10 w-full max-w-2xl rounded-2xl border border-[#27272a] bg-[#0c0c0f] p-5 sm:p-6 max-h-[90vh] overflow-y-auto text-[#fafafa] shadow-2xl flex flex-col gap-4"
+        aria-describedby="patient-link-dialog-desc"
+        tabIndex={-1}
+        className="relative z-10 w-full max-w-2xl rounded-2xl border border-[#27272a] bg-[#0c0c0f] p-5 sm:p-6 max-h-[90vh] overflow-y-auto text-[#fafafa] shadow-2xl flex flex-col gap-4 focus:outline-none"
       >
         <button
           type="button"
           onClick={handleClose}
           disabled={linkMutation.isPending}
           aria-label="Cerrar diálogo de vinculación"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-[#71717a] hover:text-[#fafafa] hover:bg-[#18181b] transition-colors disabled:opacity-40"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-[#71717a] hover:text-[#fafafa] hover:bg-[#18181b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] disabled:opacity-40"
         >
           <X className="w-5 h-5" />
         </button>
@@ -162,7 +165,7 @@ export function PatientUserLinkDialog({
             >
               Vincular Cuenta de Portal del Paciente
             </h2>
-            <p className="text-xs text-[#a1a1aa]">
+            <p id="patient-link-dialog-desc" className="text-xs text-[#a1a1aa]">
               Expediente: <span className="font-mono text-[#a78bfa]">{patientCode}</span> ·{" "}
               <span className="text-[#fafafa] font-medium">{patientName}</span>
             </p>
@@ -207,6 +210,7 @@ export function PatientUserLinkDialog({
             <div className="relative">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none" />
               <Input
+                ref={searchInputRef}
                 type="text"
                 maxLength={254}
                 disabled={linkMutation.isPending}
@@ -269,7 +273,7 @@ export function PatientUserLinkDialog({
                             setLinkError(null);
                             setSelectedUser(candidate);
                           }}
-                          className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors ${
+                          className={`w-full px-4 py-3 flex items-center justify-between gap-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#a78bfa] ${
                             isSelected
                               ? "bg-[#a78bfa]/15 border-l-2 border-[#a78bfa]"
                               : "hover:bg-[#121215]"

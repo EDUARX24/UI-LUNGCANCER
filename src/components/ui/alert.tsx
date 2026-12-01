@@ -3,15 +3,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const alertVariants = cva(
-  "relative w-full rounded-lg border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground",
+  "relative w-full rounded-xl border p-4 [&>svg~*]:pl-7 [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-[#fafafa]",
   {
     variants: {
       variant: {
-        default: "bg-[#0F172A] text-[#F8FAFC] border-[#1E293B]",
+        default: "bg-[#121215] text-[#fafafa] border-[#27272a]",
         destructive:
-          "border-[#F43F5E]/30 bg-[#F43F5E]/10 text-[#FB7185] [&>svg]:text-[#FB7185]",
+          "border-[#ef4444]/40 bg-[#3b1111]/70 text-[#fca5a5] [&>svg]:text-[#ef4444]",
         success:
-          "border-[#10B981]/30 bg-[#10B981]/10 text-[#34D399] [&>svg]:text-[#34D399]",
+          "border-[#065f46]/50 bg-[#065f46]/25 text-[#34d399] [&>svg]:text-[#34d399]",
       },
     },
     defaultVariants: {

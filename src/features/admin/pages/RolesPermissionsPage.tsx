@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Shield, KeyRound, RefreshCw, AlertCircle, Loader2, Users } from "lucide-react";
+import { Shield, KeyRound, RefreshCw, AlertCircle, Loader2, Users, Info } from "lucide-react";
 import { usePermissionsCatalogQuery, useRolesCatalogQuery } from "../hooks/useAdmin";
-import { extractApiError } from "@/lib/api/errors";
+import { formatAdminErrorMessage } from "../schemas/admin.schemas";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -33,7 +33,7 @@ export function RolesPermissionsPage() {
         </div>
         <Link
           to="/admin/users"
-          className="inline-flex items-center gap-1.5 text-[#a1a1aa] hover:text-[#fafafa] transition-colors"
+          className="inline-flex items-center gap-1.5 text-[#a1a1aa] hover:text-[#fafafa] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
         >
           <Users className="w-3.5 h-3.5 text-[#a78bfa]" />
           <span>Ir al Directorio Clínico &rarr;</span>
@@ -63,7 +63,7 @@ export function RolesPermissionsPage() {
             rolesQuery.refetch();
             permissionsQuery.refetch();
           }}
-          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs text-[#fafafa] transition-colors"
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs text-[#fafafa] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${
@@ -76,16 +76,41 @@ export function RolesPermissionsPage() {
         </button>
       </div>
 
+      <div className="p-3.5 rounded-xl bg-[#0c0c0f] border border-[#27272a] flex items-start sm:items-center gap-2.5 text-xs text-[#a1a1aa]">
+        <Info className="w-4 h-4 text-[#a78bfa] shrink-0 mt-0.5 sm:mt-0" />
+        <span>
+          Catálogo de solo lectura según el contrato publicado del servidor. La asignación o
+          revocación de roles por usuario se realiza desde el{" "}
+          <Link
+            to="/admin/users"
+            className="text-[#a78bfa] hover:underline font-medium rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+          >
+            Directorio de Usuarios Clínicos
+          </Link>
+          .
+        </span>
+      </div>
+
       {(rolesQuery.isError || permissionsQuery.isError) && (
         <Alert variant="destructive" className="bg-[#3b1111]/70 border-[#ef4444]/40 text-[#fca5a5]">
           <AlertCircle className="h-4 w-4 text-[#ef4444]" />
-          <AlertDescription className="text-xs">
-            {
-              extractApiError(
+          <AlertDescription className="text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              {formatAdminErrorMessage(
                 rolesQuery.error || permissionsQuery.error,
                 "No se pudieron cargar los catálogos RBAC."
-              ).message
-            }
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void rolesQuery.refetch();
+                void permissionsQuery.refetch();
+              }}
+              className="underline font-medium text-[#fafafa] self-start sm:self-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+            >
+              Reintentar
+            </button>
           </AlertDescription>
         </Alert>
       )}

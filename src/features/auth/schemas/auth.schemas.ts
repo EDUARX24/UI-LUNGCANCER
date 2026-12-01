@@ -9,7 +9,6 @@ export const loginSchema = z.object({
     .string()
     .min(1, "La contraseña es obligatoria.")
     .max(256, "La contraseña no debe exceder los 256 caracteres."),
-  remember: z.boolean().default(false),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;

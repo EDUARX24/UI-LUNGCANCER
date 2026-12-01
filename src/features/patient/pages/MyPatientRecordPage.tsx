@@ -1,12 +1,15 @@
+import { Link } from "react-router-dom";
 import {
   AlertCircle,
   Calendar,
   CalendarClock,
   FileBadge2,
+  FileText,
   Loader2,
   Lock,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   UserCheck,
   UserRound,
 } from "lucide-react";
@@ -98,19 +101,32 @@ export function MyPatientRecordPage() {
                   Contacta con la administración del centro clínico para completar la vinculación.
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => myPatientQuery.refetch()}
-                disabled={myPatientQuery.isFetching}
-                className="h-9 px-4 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa] gap-1.5"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${myPatientQuery.isFetching ? "animate-spin text-[#a78bfa]" : ""}`}
-                />
-                <span>Reintentar</span>
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => myPatientQuery.refetch()}
+                  disabled={myPatientQuery.isFetching}
+                  className="h-9 px-4 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa] gap-1.5"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${myPatientQuery.isFetching ? "animate-spin text-[#a78bfa]" : ""}`}
+                  />
+                  <span>Reintentar</span>
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="h-9 px-4 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa]"
+                >
+                  <Link to="/session" className="inline-flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+                    <span>Mi Perfil y Seguridad</span>
+                  </Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -162,8 +178,8 @@ export function MyPatientRecordPage() {
   return (
     <div className="flex flex-col w-full max-w-4xl gap-6 pb-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1 min-w-0">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+        <div className="flex flex-col gap-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#fafafa]">
               Mi Expediente Administrativo
@@ -179,19 +195,43 @@ export function MyPatientRecordPage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => myPatientQuery.refetch()}
-          disabled={myPatientQuery.isFetching}
-          className="h-9 px-3.5 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa] gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw
-            className={`w-3.5 h-3.5 ${myPatientQuery.isFetching ? "animate-spin text-[#a78bfa]" : ""}`}
-          />
-          <span>Actualizar</span>
-        </Button>
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 self-start lg:self-auto shrink-0">
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-9 px-3 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa]"
+          >
+            <Link to="/my-studies" className="inline-flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-[#a78bfa]" />
+              <span>Mis Estudios</span>
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant="outline"
+            size="sm"
+            className="h-9 px-3 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa]"
+          >
+            <Link to="/session" className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+              <span>Mi Perfil y Seguridad</span>
+            </Link>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => myPatientQuery.refetch()}
+            disabled={myPatientQuery.isFetching}
+            className="h-9 px-3.5 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa] gap-1.5"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${myPatientQuery.isFetching ? "animate-spin text-[#a78bfa]" : ""}`}
+            />
+            <span>Actualizar</span>
+          </Button>
+        </div>
       </div>
 
       {/* Patient Public Identity Banner */}

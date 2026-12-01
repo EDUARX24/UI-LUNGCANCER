@@ -224,7 +224,7 @@ export function PatientForm({
             <select
               id="sex"
               disabled={submitting}
-              className="h-9 w-full rounded-md border border-[#27272a] bg-[#121215] px-3 py-1.5 text-xs text-[#fafafa] focus:outline-none focus:border-[#a78bfa] disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 w-full rounded-md border border-[#27272a] bg-[#121215] px-3 py-1.5 text-xs text-[#fafafa] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40 disabled:cursor-not-allowed disabled:opacity-50"
               {...register("sex")}
             >
               <option value="">No especificado</option>

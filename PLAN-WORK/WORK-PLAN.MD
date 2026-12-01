@@ -445,6 +445,83 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 
 ---
 
+# ETAPA UI-07 — MÓDULO DE PACIENTES (`/admin/patients`, `/my-record`) [ESTADO: COMPLETED]
+
+> **Informe de cierre:** Ver [UI-07-CIERRE-PACIENTES.md](../docs/analysis/UI-07-CIERRE-PACIENTES.md)
+
+- [x] `UI-07.1` – `UI-07.7`: CRUD administrativo de pacientes, transiciones de estado (`active`/`inactive`/`archived`), vinculación/desvinculación 1:1 con cuenta `PATIENT`, vista de solo lectura `/my-record`, protección de campos sensibles y 119/119 pruebas aprobadas en 23 suites (Vitest + MSW).
+
+---
+
+# ETAPA UI-09 — AUDITORÍA Y REFINAMIENTO DE INTERFACES POR ROL (`ADMIN`, `RADIOLOGIST`, `PATIENT`)
+
+> **Informe de auditoría:** Ver [UI-09.1-AUDITORIA-REFINAMIENTO-UI.md](../docs/analysis/UI-09.1-AUDITORIA-REFINAMIENTO-UI.md)
+
+## FASE UI-09.1 — Auditoría y Planificación [ESTADO: COMPLETED]
+- [x] Inspección de todas las rutas, layouts, páginas y componentes actuales (`src/app`, `src/features/{auth,admin,patient}`, `src/components`).
+- [x] Consulta de diseños y design systems en Google Stitch MCP (`projects/10649889997717986912`: *Obsidian* y *Clinical Diagnostic Precision*).
+- [x] Contraste de contratos OpenAPI reales publicados en Render (`https://api-lungcancer-ai.onrender.com/openapi.json`, 32 endpoints).
+- [x] Inventario completo de pantallas, matriz por rol, análisis de consistencia Dark-Field, responsive, accesibilidad y propuesta de navegación.
+- [x] Definición del plan incremental `UI-09.1` a `UI-09.7` sin modificar backend, Neon, Render ni pantallas funcionales todavía.
+
+## FASE UI-09.2 — Unificación Dark-Field (Obsidian), Primitives UI, Foco y Rutas de Error [ESTADO: COMPLETED]
+- [x] Alinear `src/styles/globals.css`, `src/App.tsx`, `index.html` y `src/components/ui/{button,input,label,card,badge,alert}.tsx` con el sistema Obsidian (`#09090b`, `#0c0c0f`, `#121215`, `#27272a`, `#a78bfa`, `#34d399`, `#ef4444`).
+- [x] Estandarizar anillos `focus-visible`, tecla `Escape`, focus trap, foco inicial y retorno de foco en modales (`useDialogAccessibility`, `InviteClinicianDialog`, `PatientUserLinkDialog`, `AlertDialog`).
+- [x] Mejorar `ForbiddenPage.tsx` con retorno seguro según rol/sesión (`resolveSafeHomeDestination`) y agregar ruta catch-all `*` (`NotFoundPage.tsx`).
+
+## FASE UI-09.3 — Reorganización de Navegación y Shell (`ClinicalLayout`, `AuthLayout`, `RootRedirect`) [ESTADO: COMPLETED]
+- [x] Eliminar enlaces bloqueados con `toast` (`/studies`, `/segmentation`, `/pacs`), buscador sin acción, campana con alertas simuladas, selector decorativo de hospital y telemetría hardware `A100` hardcodeada.
+- [x] Conectar el estado de API y BD en `ClinicalLayout.tsx` y `AuthLayout.tsx` con `GET /api/v1/health` y `GET /api/v1/ready` reales, y hacer clickable el chip de usuario hacia `/session`.
+- [x] Separar la navegación por rol (`ADMIN`, `RADIOLOGIST`, `PATIENT`) con prioridad determinista (`resolvePrimaryRole`), crear `/radiologist` (`RadiologistWelcomePage.tsx`), restringir `/admin` a `ADMIN` y actualizar `RootRedirect.tsx`, `PublicOnlyRoute.tsx` y `resolveSafeHomeDestination`.
+
+## FASE UI-09.4 — Dashboard Administrativo Real (`/admin`, solo `ADMIN`) [ESTADO: COMPLETED]
+- [x] Restringir `/admin` al rol `ADMIN` y validar permisos por endpoint con `hasAdminPermission` evitando peticiones sin autorización.
+- [x] Sustituir KPIs ficticios, gráfico SVG estático (`InferencePerformanceChart.tsx` retirado), cola de estudios TC simulada (`StudiesQueueTable.tsx` retirado), infraestructura ficticia (`InfrastructureStatusCard.tsx`) y `AuditStreamCard.tsx` mockeado por métricas reales obtenidas de `GET /api/v1/users`, `GET /api/v1/patients` (totales del servidor por filtro `status`), `GET /api/v1/roles`, `GET /api/v1/permissions`, `GET /api/v1/audit/events` (con paginación de servidor), `GET /api/v1/health` y `GET /api/v1/ready`.
+- [x] Retirar botones simulados (`Reiniciar Inferencia`, `Exportar Informe de Auditoría`), conservar `InviteClinicianDialog` e indicar de forma honesta los módulos clínicos pendientes (DICOM / U-Net) y el alcance real de `/ready`.
+
+## FASE UI-09.5 — Estación Radiológica Dedicada (`/radiologist`) [ESTADO: COMPLETED]
+- [x] Crear la pantalla inicial dedicada para `RADIOLOGIST` (`/radiologist`) con bienvenida personalizada, identidad y resumen de cuenta real desde `/auth/me`, estado real e independiente de plataforma (`/health`, `/ready` con carga, error y reintento) y acceso directo a `/session` (más accesos multirrol condicionales a `/admin` o `/my-record` sin ampliar permisos).
+- [x] Diferenciar claramente las capacidades activas de las futuras (Estudios Tomográficos TC/DICOM e Inferencia IA U-Net 3D marcadas como no disponibles) sin simular resultados médicos ni dar acceso a `/patients` o gestión de usuarios, validado con pruebas unitarias/integración (`135 passed`), TypeScript, ESLint y build de producción.
+
+## FASE UI-09.6 — Refinamiento del Portal `PATIENT` y `SessionPage` [ESTADO: COMPLETED]
+- [x] Adaptar `SessionPage.tsx` según `resolvePrimaryRole`: experiencia clara y no técnica para `PATIENT` ("Mi Perfil y Seguridad", sin exponer JWT, CSRF, HMAC, Vite Proxy, PostgreSQL ni nombres de fase), manteniendo la vista técnica para `ADMIN`/`RADIOLOGIST` y soporte multirrol sin ampliar permisos.
+- [x] Añadir confirmación con `AlertDialog` al revocar sesiones individuales o cerrar todas las sesiones (`logoutAll`), actualizar caché y estado de la UI tras revocar, y mostrar mensajes comprensibles ante respuestas `401`, `403` y errores de red.
+- [x] Restringir `/my-studies` exclusivamente al rol `PATIENT` en `ProtectedRoute`, añadir navegación rápida entre `/my-record`, `/my-studies` y `/session`, y actualizar la referencia «U-Net 3D» en `RadiologistWelcomePage.tsx` a «Segmentación de nódulos pulmonares mediante IA» (`144` pruebas aprobadas en Vitest).
+
+## FASE UI-09.7 — Refinamiento de Flujos Admin (`Users`, `Audit`, `Roles`, `Patients`) y Cierre de Calidad [ESTADO: COMPLETED]
+- [x] Añadir confirmación `AlertDialog` en cambios de estado destructivos (`Suspender`, `Deshabilitar`, `Revocar rol`) en `UsersDirectoryPage` y `UserDetailPage`, deshabilitando acciones en curso y normalizando mensajes HTTP (`formatAdminErrorMessage`).
+- [x] Mejorar accesibilidad ARIA (`role="tablist"`, `role="tab"`, `role="tabpanel"`, navegación con flechas, `role="menu"`, `role="menuitemradio"`, cierre por `Escape`/clic externo y retorno de foco) en `UserDetailPage`, junto con enlaces cruzados desde `AuditEventsPage` / `PatientEditPage` hacia `/admin/users/:userId`.
+- [x] Validar suite completa en Vitest + MSW (`152` pruebas aprobadas en `25` archivos), ESLint, TypeScript y build de producción sin regresiones, generando informe de cierre `docs/analysis/UI-09-CIERRE-REFINAMIENTO.md`.
+
+## FASE UI-10.1 — Validación de Aceptación Funcional y Visual [ESTADO: COMPLETED]
+- [x] Auditar rutas, matriz de aceptación por rol (`ADMIN`, `RADIOLOGIST`, `PATIENT`), flujos AUTH/sesiones, responsive, contraste y accesibilidad sin modificar código de aplicación (`docs/analysis/UI-10.1-VALIDACION-ACEPTACION.md`).
+
+## FASE UI-10.2A — Corrección de Hallazgos Críticos (`F-01`, `F-02`, `F-03`, `F-04`) [ESTADO: COMPLETED]
+- [x] Retirar telemetría PACS/DICOM/IA ficticia y el checkbox `remember` sin efecto en `LoginPage.tsx` y `auth.schemas.ts`.
+- [x] Eliminar afirmaciones ficticias de `PACS Gateway`, `Inferencia IA ONLINE (0.04s)` y `ENCLAVE SINCRO` en `ActivateAccountPage.tsx`, manteniendo Dark-Field Obsidian con guía institucional neutra.
+- [x] Sustituir la referencia `U-Net 3D` en `AdminDashboardPage.tsx` por `Segmentación de nódulos pulmonares mediante IA` y simplificar el pie de `AuthLayout.tsx` retirando `JWT + CSRF`.
+- [x] Actualizar y ampliar pruebas Vitest (`153` pruebas aprobadas en `25` archivos), validar TypeScript, ESLint y build de producción (`docs/analysis/UI-10.2A-CORRECCION-HALLAZGOS.md`).
+
+## FASE UI-10.2B — Accesibilidad, Coherencia Visual y Referencias Residuales [ESTADO: COMPLETED]
+- [x] Retirar las últimas referencias engañosas (`Nodo DICOM PACS · Conectado` en `ForgotPasswordPage.tsx` y `ResetPasswordPage.tsx`, `ADMIN · Administrador TI / Nodo PACS` en `InviteClinicianDialog.tsx`).
+- [x] Añadir enlace `Saltar al contenido` (`#main-content`) y corregir truncado del subtítulo móvil en `ClinicalLayout.tsx`; añadir guardia defensiva `PATIENT` en `PatientStudiesPage.tsx`.
+- [x] Elevar contrastes WCAG AA (>= 4.5:1) en `globals.css` (`#8b8b94` sobre superficies `#09090b`/`#0c0c0f`/`#121215`/`#18181b`), botón `destructive` (`#dc2626` + `#fafafa`, `4.63:1`), unificar `focus-visible`, manejar fallos de portapapeles (`UserDetailPage`, `InviteClinicianDialog`) y añadir expansión controlada de metadatos en `AuditEventsPage.tsx`.
+- [x] Validar TypeScript, ESLint, Vitest (`156` pruebas en `25` archivos) y build de producción, generando `docs/analysis/UI-10.2B-ACCESIBILIDAD.md`.
+
+## FASE UI-10.2C — Optimización de Rendimiento, Carga Diferida y Regresiones [ESTADO: COMPLETED]
+- [x] Implementar división de código por rutas con `React.lazy` e `import()` en `src/app/router/index.tsx` para portales `ADMIN`, `RADIOLOGIST`, `PATIENT`, `SessionPage` y vistas públicas/error (`LoginPage`, `ForgotPasswordPage`, `ResetPasswordPage`, `ActivateAccountPage`, `ForbiddenPage`, `NotFoundPage`), manteniendo en el bundle inicial los proveedores, `apiClient`, guards y shells (`AuthLayout`, `ClinicalLayout`).
+- [x] Incorporar `RouteSuspenseFallback` y `RouteSuspense` en `src/components/shared/RouteSuspenseFallback.tsx` dentro de `ProtectedRoute` / `PublicOnlyRoute` con soporte accesible (`role="status"`, `aria-live="polite"`, `aria-busy="true"`) y estilo Dark-Field Obsidian sin saltos visuales ni cargas de chunks restringidos ante redirecciones RBAC.
+- [x] Validar TypeScript, ESLint, Vitest (`164` pruebas aprobadas en `26` archivos incluyendo `tests/app/LazyRouting.test.tsx`) y build de producción (`385.87 kB` JS inicial / `122.93 kB` gzip frente a `795.68 kB` / `207.32 kB`, `66` chunks JS, 0 advertencias), generando `docs/analysis/UI-10.2C-OPTIMIZACION-RENDIMIENTO.md`.
+
+## FASE UI-10.3 — Validación Visual y Funcional en Navegador Real [ESTADO: COMPLETED]
+- [x] Auditar los tres portales (`ADMIN`, `RADIOLOGIST`, `PATIENT`) y rutas públicas/error en Google Chrome y Microsoft Edge headless mediante CDP sobre `vite preview` en `375px`, `768px` y `1280px` (`0` errores de consola/red, `0` overflows globales, aislamiento de chunks `React.lazy` y recargas directas sin mutar Render), generando `docs/analysis/UI-10.3-VALIDACION-NAVEGADOR.md` con hallazgos `B-01` a `B-06`.
+
+## FASE UI-10.4 — Cierre de Correcciones Visuales y Responsive [ESTADO: COMPLETED]
+- [x] Corregir desbordamiento de botón `"Cerrar en todos mis dispositivos"` en `SessionPage.tsx`, truncados de `InfrastructureStatusCard.tsx` y KPI 4 de `AdminDashboardPage.tsx`, recorte de pestañas móviles (`375px`) en `UserDetailPage.tsx`, visualización completa/envuelta de UUID en `SessionPage.tsx` y `UserDetailPage.tsx`, cabeceras de `AdminDashboardPage.tsx` y `MyPatientRecordPage.tsx`, terminología neutral sin `"U-Net"` y guardas defensivas en `UserDetailPage.tsx`.
+- [x] Validar regresiones con Vitest (`164/164` pruebas en `26/26` archivos), TypeScript, ESLint, build Vite (`385.87 kB` JS inicial, `0` advertencias) y re-auditoría Chrome + Edge CDP (`21/21` comprobaciones sin defectos), generando `docs/analysis/UI-10.4-CIERRE-CORRECCIONES-VISUALES.md`.
+
+---
+
 # CONTROL DE EJECUCIÓN
 
 Actualizar `PLAN-WORK/WORK-PLAN.MD` con los estados:

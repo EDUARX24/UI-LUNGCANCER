@@ -1,10 +1,41 @@
-import { Link } from "react-router-dom";
-import { ArrowRight, Clock, FileText, ShieldCheck } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Clock, FileText, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export function PatientStudiesPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const isPatient = Boolean(user?.roles?.includes("PATIENT"));
+
+  if (!isPatient) {
+    return (
+      <div className="flex flex-col w-full max-w-4xl gap-5">
+        <Alert
+          variant="destructive"
+          className="bg-[#3b1111]/70 border-[#ef4444]/40 text-[#fca5a5]"
+        >
+          <ShieldAlert className="h-4 w-4 text-[#ef4444]" />
+          <AlertDescription className="text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              Acceso restringido: esta sección es exclusiva para usuarios autenticados con el rol{" "}
+              <code className="font-mono">PATIENT</code>.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate("/forbidden")}
+              className="border-[#ef4444]/40 bg-[#121215] hover:bg-[#18181b] text-[#fafafa] self-start sm:self-auto"
+            >
+              Ver detalles de acceso
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   const patientName =
     user?.first_name || user?.last_name
@@ -44,7 +75,7 @@ export function PatientStudiesPage() {
               <h2 className="text-sm font-semibold tracking-tight text-[#fafafa]">
                 Exploraciones Tomográficas de Tórax
               </h2>
-              <p className="text-[11px] text-[#71717a] font-mono">
+              <p className="text-[11px] text-[#8b8b94] font-mono">
                 Integración clínica de estudios TC e informes médicos
               </p>
             </div>
@@ -65,7 +96,7 @@ export function PatientStudiesPage() {
               administrativo real desde la sección Mi expediente.
             </p>
           </div>
-          {user?.roles?.includes("PATIENT") && (
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
             <Button
               asChild
               variant="outline"
@@ -77,7 +108,18 @@ export function PatientStudiesPage() {
                 <ArrowRight className="w-3.5 h-3.5 text-[#a78bfa]" />
               </Link>
             </Button>
-          )}
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-9 px-4 bg-[#121215] hover:bg-[#18181b] border-[#27272a] text-xs text-[#fafafa]"
+            >
+              <Link to="/session" className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+                <span>Mi Perfil y Seguridad</span>
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -90,9 +132,9 @@ export function PatientStudiesPage() {
           <span className="text-xs font-semibold text-[#fafafa]">
             Privacidad y Confidencialidad de tus Datos
           </span>
-          <span className="text-[11px] text-[#71717a]">
-            El acceso al portal está protegido mediante autenticación JWT, cookies seguras y control
-            de acceso por rol.
+          <span className="text-[11px] text-[#a1a1aa]">
+            El acceso a tu portal está protegido mediante verificación de cuenta activa y control
+            estricto de permisos para resguardar tu información médica.
           </span>
         </div>
       </div>

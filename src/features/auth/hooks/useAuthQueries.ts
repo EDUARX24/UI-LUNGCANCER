@@ -36,12 +36,13 @@ export function useApiHealthQuery(options?: { staleTime?: number }) {
   });
 }
 
-export function useApiReadinessQuery(options?: { staleTime?: number }) {
+export function useApiReadinessQuery(options?: { staleTime?: number; enabled?: boolean }) {
   return useQuery({
     queryKey: authQueryKeys.readiness(),
     queryFn: () => authService.checkReadiness(),
     retry: false,
     ...(options?.staleTime !== undefined ? { staleTime: options.staleTime } : {}),
+    ...(options?.enabled !== undefined ? { enabled: options.enabled } : {}),
   });
 }
 

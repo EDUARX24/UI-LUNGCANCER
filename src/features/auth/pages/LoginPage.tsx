@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginInput } from "../schemas/auth.schemas";
 import { useAuth } from "../context/AuthContext";
-import { Activity, Mail, Lock, Eye, EyeOff, LogIn, Loader2, AlertCircle } from "lucide-react";
+import { Activity, Mail, Lock, Eye, EyeOff, LogIn, Loader2, AlertCircle, ShieldCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import axios from "axios";
@@ -30,7 +30,6 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
     defaultValues: {
       email: "",
       password: "",
-      remember: false,
     },
   });
 
@@ -104,7 +103,7 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
             Iniciar Sesión
           </h1>
           <p className="text-xs text-[#a1a1aa] max-w-xs mt-1.5 leading-relaxed">
-            Introduce tus credenciales para acceder a la estación de trabajo y nodo PACS
+            Introduce tus credenciales institucionales para acceder a tu entorno autorizado en PulmoScan AI
           </p>
         </div>
 
@@ -127,7 +126,7 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
               Correo electrónico
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                 <Mail className="w-4 h-4" />
               </span>
               <input
@@ -136,10 +135,10 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
                 autoComplete="email"
                 placeholder="usuario@institucion.org"
                 {...register("email")}
-                className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-3.5 py-2.5 outline-none border transition-all duration-150 ${
+                className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-3.5 py-2.5 border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 ${
                   errors.email
-                    ? "border-[#ef4444] focus:border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]"
-                    : "border-[#27272a] focus:border-[#a78bfa] focus:ring-1 focus:ring-[#a78bfa]"
+                    ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                    : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                 }`}
               />
             </div>
@@ -159,13 +158,13 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
               </label>
               <Link
                 to="/forgot-password"
-                className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] hover:underline transition-colors focus:outline-none focus:text-[#c4b5fd]"
+                className="text-xs text-[#a78bfa] hover:text-[#c4b5fd] hover:underline transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
               >
                 ¿Olvidaste tu contraseña?
               </Link>
             </div>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                 <Lock className="w-4 h-4" />
               </span>
               <input
@@ -174,17 +173,17 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
                 autoComplete="current-password"
                 placeholder="••••••••••••"
                 {...register("password")}
-                className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-10 py-2.5 outline-none border transition-all duration-150 ${
+                className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-10 py-2.5 border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 ${
                   errors.password
-                    ? "border-[#ef4444] focus:border-[#ef4444] focus:ring-1 focus:ring-[#ef4444]"
-                    : "border-[#27272a] focus:border-[#a78bfa] focus:ring-1 focus:ring-[#a78bfa]"
+                    ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                    : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                 }`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#fafafa] transition-colors p-1 rounded focus:outline-none"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8b94] hover:text-[#fafafa] transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -194,26 +193,11 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
             )}
           </div>
 
-          {/* Remember Me Checkbox */}
-          <div className="flex items-center pt-1 pb-1">
-            <label className="flex items-center gap-2.5 cursor-pointer select-none group">
-              <input
-                type="checkbox"
-                id="remember"
-                {...register("remember")}
-                className="w-4 h-4 rounded bg-[#09090b] border-[#27272a] text-[#a78bfa] focus:ring-[#a78bfa] focus:ring-offset-[#121215] accent-[#a78bfa]"
-              />
-              <span className="text-xs text-[#a1a1aa] group-hover:text-[#fafafa] transition-colors">
-                Mantener sesión iniciada
-              </span>
-            </label>
-          </div>
-
           {/* Submit Button */}
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 group focus:outline-none focus:ring-2 focus:ring-[#a78bfa] focus:ring-offset-2 focus:ring-offset-[#121215] disabled:opacity-70 disabled:cursor-not-allowed"
+            className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121215] disabled:opacity-70 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <>
@@ -231,23 +215,26 @@ export function LoginPage({ onSuccess, onSubmitMock }: LoginPageProps) {
 
         {/* Account activation invitation helper link */}
         <div className="mt-4 pt-3 border-t border-[#27272a]/30 text-center">
-          <p className="text-xs text-[#71717a]">
+          <p className="text-xs text-[#8b8b94]">
             ¿Recibiste una invitación clínica?{" "}
-            <Link to="/activate" className="text-[#a78bfa] hover:underline font-medium">
+            <Link
+              to="/activate"
+              className="text-[#a78bfa] hover:underline font-medium rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+            >
               Activar cuenta
             </Link>
           </p>
         </div>
 
-        {/* PACS Node Status in Card Footer */}
+        {/* Neutral Institutional Footer */}
         <div className="mt-6 pt-4 bg-[#18181b]/50 -mx-5 -mb-5 sm:-mx-8 sm:-mb-8 px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#a1a1aa] border-t border-[#27272a]/40">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#34d399] animate-pulse shrink-0" />
-            <span className="font-mono text-[11px]">Nodo DICOM PACS · Conectado</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+            <span className="font-mono text-[11px]">Portal Clínico LungSeg · Acceso por rol</span>
           </div>
-          <div className="flex items-center gap-1 font-mono text-[10px] text-[#71717a]">
+          <div className="flex items-center gap-1 font-mono text-[10px] text-[#a1a1aa]">
             <Lock className="w-3 h-3 text-[#34d399]" />
-            <span>TLS 1.3 / E2EE</span>
+            <span>Conexión Segura</span>
           </div>
         </div>
       </div>

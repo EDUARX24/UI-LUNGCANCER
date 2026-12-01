@@ -1,14 +1,15 @@
 import { ReactNode } from "react";
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import { Loader2 } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
+import { resolveSafeHomeDestination } from "../utils/roleNavigation";
 
 interface PublicOnlyRouteProps {
   children: ReactNode;
 }
 
 export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
-  const { isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated } = useAuth();
 
   if (isLoading) {
     return (
@@ -22,7 +23,8 @@ export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/session" replace />;
+    const destination = resolveSafeHomeDestination(user, true);
+    return <Navigate to={destination.to} replace />;
   }
 
   return <>{children}</>;

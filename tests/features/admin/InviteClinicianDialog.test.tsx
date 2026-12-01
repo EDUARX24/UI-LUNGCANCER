@@ -41,6 +41,9 @@ describe("InviteClinicianDialog Component", () => {
     expect(
       screen.getByRole("button", { name: /Emitir Invitación Clínica/i })
     ).toBeInTheDocument();
+    expect(screen.getByText(/ADMIN · Administrador de Plataforma Clínica/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Nodo PACS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Diagnóstico TC/i)).not.toBeInTheDocument();
   });
 
   it("displays validation errors when submitting with empty required fields", async () => {
@@ -99,5 +102,35 @@ describe("InviteClinicianDialog Component", () => {
         screen.getByText(/El usuario ya ha sido invitado o registrado/i)
       ).toBeInTheDocument();
     });
+  });
+
+  it("focuses the email input on open, closes on Escape, and restores focus to trigger", () => {
+    function Harness() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <div>
+          <button type="button" onClick={() => setOpen(true)}>
+            Abrir invitación
+          </button>
+          <InviteClinicianDialog isOpen={open} onClose={() => setOpen(false)} />
+        </div>
+      );
+    }
+
+    renderDialog(<Harness />);
+
+    const trigger = screen.getByRole("button", { name: /Abrir invitación/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const emailInput = screen.getByLabelText(/Correo Electrónico Institucional/i);
+    expect(document.activeElement).toBe(emailInput);
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(
+      screen.queryByRole("heading", { name: /Invitar Facultativo al Nodo Clínico/i })
+    ).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
   });
 });

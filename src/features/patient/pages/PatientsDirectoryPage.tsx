@@ -196,7 +196,7 @@ export function PatientsDirectoryPage() {
               setStatusFilter(e.target.value as PatientStatus | "");
               setPage(1);
             }}
-            className="flex-1 sm:flex-none h-9 bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 focus:outline-none focus:border-[#a78bfa] cursor-pointer"
+            className="flex-1 sm:flex-none h-9 bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40 cursor-pointer"
           >
             <option value="">Estado: Todos</option>
             <option value="active">Activo</option>

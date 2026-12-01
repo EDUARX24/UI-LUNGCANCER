@@ -100,6 +100,16 @@ describe("MyPatientRecordPage Component (UI-07.6)", () => {
     expect(screen.getByText(/Fecha de registro/i)).toBeInTheDocument();
     expect(screen.getByText(/Última actualización/i)).toBeInTheDocument();
 
+    // Quick navigation between /my-record, /my-studies, and /session
+    expect(screen.getByRole("link", { name: /Mis Estudios/i })).toHaveAttribute(
+      "href",
+      "/my-studies"
+    );
+    expect(screen.getByRole("link", { name: /Mi Perfil y Seguridad/i })).toHaveAttribute(
+      "href",
+      "/session"
+    );
+
     // Must not allow edits or show sensitive/internal fields
     expect(screen.queryByRole("button", { name: /Guardar/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/identification_number/i)).not.toBeInTheDocument();
@@ -144,6 +154,11 @@ describe("MyPatientRecordPage Component (UI-07.6)", () => {
         screen.getByText(/Expediente aún no vinculado o no disponible/i)
       ).toBeInTheDocument();
     });
+
+    expect(screen.getByRole("link", { name: /Mi Perfil y Seguridad/i })).toHaveAttribute(
+      "href",
+      "/session"
+    );
 
     shouldReturn404 = false;
     fireEvent.click(screen.getByRole("button", { name: /Reintentar/i }));

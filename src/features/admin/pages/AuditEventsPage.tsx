@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   History,
   Search,
@@ -10,7 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useAuditEventsQuery } from "../hooks/useAdmin";
-import { extractApiError } from "@/lib/api/errors";
+import { formatAdminErrorMessage } from "../schemas/admin.schemas";
 import { formatDateTime } from "@/lib/formatters";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -120,7 +120,7 @@ export function AuditEventsPage() {
         <button
           type="button"
           onClick={() => auditQuery.refetch()}
-          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs text-[#fafafa] transition-colors"
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs text-[#fafafa] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
         >
           <RefreshCw
             className={`w-3.5 h-3.5 ${
@@ -137,14 +137,14 @@ export function AuditEventsPage() {
         className="bg-[#0c0c0f] border border-[#27272a] rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 shadow-sm"
       >
         <div className="relative lg:col-span-2">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717a]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8b8b94]" />
           <input
             type="text"
             aria-label="Filtrar por tipo de evento"
             value={eventTypeInput}
             onChange={(e) => setEventTypeInput(e.target.value)}
             placeholder="Tipo de evento (ej. account.login, ROLE_ASSIGNED)..."
-            className="w-full bg-[#121215] text-xs text-[#fafafa] placeholder:text-[#52525b] rounded-lg pl-9 pr-3 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+            className="w-full bg-[#121215] text-xs text-[#fafafa] placeholder:text-[#8b8b94] rounded-lg pl-9 pr-3 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
           />
         </div>
 
@@ -154,7 +154,7 @@ export function AuditEventsPage() {
           value={actorUserIdInput}
           onChange={(e) => setActorUserIdInput(e.target.value)}
           placeholder="Actor UUID..."
-          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] placeholder:text-[#52525b] rounded-lg px-3 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] placeholder:text-[#8b8b94] rounded-lg px-3 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
         />
 
         <input
@@ -163,7 +163,7 @@ export function AuditEventsPage() {
           value={targetUserIdInput}
           onChange={(e) => setTargetUserIdInput(e.target.value)}
           placeholder="Objetivo UUID..."
-          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] placeholder:text-[#52525b] rounded-lg px-3 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] placeholder:text-[#8b8b94] rounded-lg px-3 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
         />
 
         <input
@@ -171,7 +171,7 @@ export function AuditEventsPage() {
           aria-label="Desde fecha"
           value={fromAtInput}
           onChange={(e) => setFromAtInput(e.target.value)}
-          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] rounded-lg px-3 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+          className="w-full bg-[#121215] text-xs font-mono text-[#fafafa] rounded-lg px-3 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
         />
 
         <div className="flex items-center gap-2">
@@ -180,11 +180,11 @@ export function AuditEventsPage() {
             aria-label="Hasta fecha"
             value={toAtInput}
             onChange={(e) => setToAtInput(e.target.value)}
-            className="w-full min-w-0 bg-[#121215] text-xs font-mono text-[#fafafa] rounded-lg px-2.5 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+            className="w-full min-w-0 bg-[#121215] text-xs font-mono text-[#fafafa] rounded-lg px-2.5 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
           />
           <button
             type="submit"
-            className="px-3 py-2 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] text-xs font-semibold shrink-0 transition-colors"
+            className="px-3 py-2 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] text-xs font-semibold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]"
           >
             Filtrar
           </button>
@@ -193,7 +193,7 @@ export function AuditEventsPage() {
             onClick={handleResetFilters}
             title="Restablecer filtros"
             aria-label="Restablecer filtros"
-            className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] shrink-0 transition-colors"
+            className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
           >
             <FilterX className="w-4 h-4" />
           </button>
@@ -203,13 +203,20 @@ export function AuditEventsPage() {
       {auditQuery.isError && (
         <Alert variant="destructive" className="bg-[#3b1111]/70 border-[#ef4444]/40 text-[#fca5a5]">
           <AlertCircle className="h-4 w-4 text-[#ef4444]" />
-          <AlertDescription className="text-xs">
-            {
-              extractApiError(
+          <AlertDescription className="text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>
+              {formatAdminErrorMessage(
                 auditQuery.error,
                 "No se pudieron consultar los eventos de auditoría."
-              ).message
-            }
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => auditQuery.refetch()}
+              className="underline font-medium text-[#fafafa] self-start sm:self-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+            >
+              Reintentar
+            </button>
           </AlertDescription>
         </Alert>
       )}
@@ -287,31 +294,65 @@ export function AuditEventsPage() {
                       <div className="flex flex-col text-right md:text-left">
                         <span className="text-[#a1a1aa]">
                           Actor:{" "}
-                          <span className="text-[#fafafa]">
-                            {ev.actor_user_id ? `${ev.actor_user_id.slice(0, 8)}...` : "Sistema"}
-                          </span>
+                          {ev.actor_user_id ? (
+                            <Link
+                              to={`/admin/users/${ev.actor_user_id}`}
+                              title={ev.actor_user_id}
+                              aria-label={`Ver expediente del actor ${ev.actor_user_id}`}
+                              className="text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+                            >
+                              {ev.actor_user_id.slice(0, 8)}...
+                            </Link>
+                          ) : (
+                            <span className="text-[#fafafa]">Sistema</span>
+                          )}
                         </span>
                         <span className="text-[#71717a]">
                           Obj:{" "}
-                          <span className="text-[#a1a1aa]">
-                            {ev.target_user_id ? `${ev.target_user_id.slice(0, 8)}...` : "-"}
-                          </span>
+                          {ev.target_user_id ? (
+                            <Link
+                              to={`/admin/users/${ev.target_user_id}`}
+                              title={ev.target_user_id}
+                              aria-label={`Ver expediente del objetivo ${ev.target_user_id}`}
+                              className="text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+                            >
+                              {ev.target_user_id.slice(0, 8)}...
+                            </Link>
+                          ) : (
+                            <span className="text-[#a1a1aa]">-</span>
+                          )}
                         </span>
                       </div>
                     </td>
 
-                    <td className="flex flex-col gap-1 md:table-cell md:px-4 md:py-3 font-mono text-[11px]">
+                    <td className="flex flex-col gap-1 md:table-cell md:px-4 md:py-3 font-mono text-[11px] max-w-full md:max-w-xs">
                       <div className="flex items-center justify-between md:justify-start gap-2">
-                        <span className="md:hidden text-[10px] uppercase text-[#71717a]">
+                        <span className="md:hidden text-[10px] uppercase text-[#8b8b94]">
                           IP / Metadata
                         </span>
                         <span className="text-[#a1a1aa]">{ev.ip_address || "IP N/A"}</span>
                       </div>
-                      {ev.metadata && Object.keys(ev.metadata).length > 0 && (
-                        <span className="text-[10px] text-[#71717a] break-all">
-                          {JSON.stringify(ev.metadata)}
-                        </span>
-                      )}
+                      {ev.metadata && Object.keys(ev.metadata).length > 0 && (() => {
+                        const metadataEntries = Object.keys(ev.metadata);
+                        const compactJson = JSON.stringify(ev.metadata);
+                        if (compactJson.length <= 72 && metadataEntries.length <= 2) {
+                          return (
+                            <span className="text-[10px] text-[#8b8b94] break-words">
+                              {compactJson}
+                            </span>
+                          );
+                        }
+                        return (
+                          <details className="text-[10px] text-[#8b8b94]">
+                            <summary className="cursor-pointer text-[#a78bfa] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]">
+                              Ver metadatos ({metadataEntries.length})
+                            </summary>
+                            <pre className="mt-1 p-2 rounded bg-[#09090b] border border-[#27272a] text-[10px] text-[#a1a1aa] whitespace-pre-wrap break-words max-w-full overflow-x-auto">
+                              {JSON.stringify(ev.metadata, null, 2)}
+                            </pre>
+                          </details>
+                        );
+                      })()}
                     </td>
                   </tr>
                 ))}

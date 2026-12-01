@@ -574,4 +574,15 @@ describe("Patient Account Linking and Unlinking (UI-07.5)", () => {
     ).toBeInTheDocument();
     expect(userGetSpy).not.toHaveBeenCalled();
   });
+
+  it("links to the linked user dossier /admin/users/:userId when users:read is available", async () => {
+    renderEditPage("pat-1111-1111-1111-111111111111");
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: /Ver usuario/i })).toHaveAttribute(
+        "href",
+        "/admin/users/22222222-2222-2222-2222-222222222222"
+      );
+    });
+  });
 });

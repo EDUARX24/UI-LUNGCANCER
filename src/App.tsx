@@ -5,7 +5,7 @@ import { AuthProvider } from "@/features/auth/context/AuthContext";
 export default function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen bg-[#090D16] text-[#F8FAFC] flex flex-col font-sans">
+      <div className="min-h-screen bg-[#09090b] text-[#fafafa] flex flex-col font-sans">
         <main className="flex-1 flex flex-col">
           <Outlet />
         </main>

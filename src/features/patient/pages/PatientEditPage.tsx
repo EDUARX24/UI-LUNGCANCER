@@ -275,7 +275,10 @@ export function PatientEditPage() {
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tracking-wider text-[#71717a] uppercase">
           <span>SISTEMA</span>
           <span>/</span>
-          <Link to="/admin/patients" className="text-[#a1a1aa] hover:text-[#a78bfa]">
+          <Link
+            to="/admin/patients"
+            className="text-[#a1a1aa] hover:text-[#a78bfa] rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+          >
             DIRECTORIO DE PACIENTES
           </Link>
           <span>/</span>
@@ -299,7 +302,7 @@ export function PatientEditPage() {
           </Button>
           <Link
             to="/admin/patients"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-medium transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#18181b] hover:bg-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Volver al Directorio</span>
@@ -514,6 +517,12 @@ export function PatientEditPage() {
                       <Badge variant="outline" className="text-[10px] font-mono border-[#27272a]">
                         {linkedUser.status}
                       </Badge>
+                      <Link
+                        to={`/admin/users/${linkedUser.id}`}
+                        className="text-[11px] font-mono text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+                      >
+                        Ver usuario &rarr;
+                      </Link>
                     </div>
                     <span className="text-[11px] font-mono text-[#a1a1aa] truncate">
                       {linkedUser.email}

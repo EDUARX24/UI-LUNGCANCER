@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { useDialogAccessibility } from "@/lib/hooks/useDialogAccessibility";
 
 interface AlertDialogProps {
   open: boolean;
@@ -9,25 +10,24 @@ interface AlertDialogProps {
 }
 
 const AlertDialogContext = React.createContext<{
+  open: boolean;
   onOpenChange?: (open: boolean) => void;
-}>({});
+  titleId: string;
+  descriptionId: string;
+}>({
+  open: false,
+  titleId: "",
+  descriptionId: "",
+});
 
 export function AlertDialog({ open, onOpenChange, children }: AlertDialogProps) {
-  React.useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onOpenChange]);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
 
   if (!open) return null;
 
   return (
-    <AlertDialogContext.Provider value={{ onOpenChange }}>
+    <AlertDialogContext.Provider value={{ open, onOpenChange, titleId, descriptionId }}>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <div
           aria-hidden="true"
@@ -43,18 +43,44 @@ export function AlertDialog({ open, onOpenChange, children }: AlertDialogProps) 
 export const AlertDialogContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    role="alertdialog"
-    aria-modal="true"
-    className={cn(
-      "relative z-10 w-full max-w-lg rounded-2xl border border-[#27272a] bg-[#0c0c0f] p-6 text-[#fafafa] shadow-2xl flex flex-col gap-4",
-      className
-    )}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const { open, onOpenChange, titleId, descriptionId } = React.useContext(AlertDialogContext);
+  const internalRef = React.useRef<HTMLDivElement | null>(null);
+
+  const setRefs = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      internalRef.current = node;
+      if (typeof ref === "function") {
+        ref(node);
+      } else if (ref) {
+        (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
+      }
+    },
+    [ref]
+  );
+
+  useDialogAccessibility({
+    open,
+    onClose: () => onOpenChange?.(false),
+    containerRef: internalRef,
+  });
+
+  return (
+    <div
+      ref={setRefs}
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      tabIndex={-1}
+      className={cn(
+        "relative z-10 w-full max-w-lg rounded-2xl border border-[#27272a] bg-[#0c0c0f] p-6 text-[#fafafa] shadow-2xl flex flex-col gap-4 focus:outline-none",
+        className
+      )}
+      {...props}
+    />
+  );
+});
 AlertDialogContent.displayName = "AlertDialogContent";
 
 export const AlertDialogHeader = ({
@@ -80,25 +106,33 @@ export const AlertDialogFooter = ({
 export const AlertDialogTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
->(({ className, ...props }, ref) => (
-  <h2
-    ref={ref}
-    className={cn("text-base font-semibold tracking-tight text-[#fafafa]", className)}
-    {...props}
-  />
-));
+>(({ className, id, ...props }, ref) => {
+  const { titleId } = React.useContext(AlertDialogContext);
+  return (
+    <h2
+      ref={ref}
+      id={id ?? titleId}
+      className={cn("text-base font-semibold tracking-tight text-[#fafafa]", className)}
+      {...props}
+    />
+  );
+});
 AlertDialogTitle.displayName = "AlertDialogTitle";
 
 export const AlertDialogDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
->(({ className, ...props }, ref) => (
-  <p
-    ref={ref}
-    className={cn("text-xs text-[#a1a1aa] leading-relaxed", className)}
-    {...props}
-  />
-));
+>(({ className, id, ...props }, ref) => {
+  const { descriptionId } = React.useContext(AlertDialogContext);
+  return (
+    <p
+      ref={ref}
+      id={id ?? descriptionId}
+      className={cn("text-xs text-[#a1a1aa] leading-relaxed", className)}
+      {...props}
+    />
+  );
+});
 AlertDialogDescription.displayName = "AlertDialogDescription";
 
 export const AlertDialogAction = React.forwardRef<
@@ -112,7 +146,6 @@ export const AlertDialogAction = React.forwardRef<
     type="button"
     className={cn(
       buttonVariants({ variant: variant === "destructive" ? "destructive" : "default", size: "sm" }),
-      variant === "default" && "bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012]",
       className
     )}
     {...props}
@@ -136,11 +169,7 @@ export const AlertDialogCancel = React.forwardRef<
           onOpenChange?.(false);
         }
       }}
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "border-[#27272a] bg-[#121215] hover:bg-[#18181b] text-[#fafafa]",
-        className
-      )}
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }), className)}
       {...props}
     />
   );

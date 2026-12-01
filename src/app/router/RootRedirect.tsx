@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { resolveSafeHomeDestination } from "@/features/auth/utils/roleNavigation";
 
 export function RootRedirect() {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -8,13 +9,6 @@ export function RootRedirect() {
     return null;
   }
 
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  if (user.roles?.includes("PATIENT")) {
-    return <Navigate to="/my-record" replace />;
-  }
-
-  return <Navigate to="/admin" replace />;
+  const destination = resolveSafeHomeDestination(user, isAuthenticated);
+  return <Navigate to={destination.to} replace />;
 }

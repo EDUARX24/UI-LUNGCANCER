@@ -153,12 +153,12 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
               </div>
               <p className="text-xs text-[#a1a1aa] mt-0.5 flex items-center gap-1">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#34d399] shrink-0" />
-                <span className="truncate">Terminal Clínico Verificado</span>
+                <span className="truncate">Recuperación de Credencial</span>
               </p>
             </div>
           </div>
           <span className="hidden sm:inline-flex text-[10px] font-mono text-[#34d399] px-2 py-1 rounded bg-[#18181b] border border-[#27272a] shrink-0">
-            TLS 1.3 ENC
+            ACCESO SEGURO
           </span>
         </div>
 
@@ -207,7 +207,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
             <button
               type="button"
               onClick={() => navigate("/login")}
-              className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md flex items-center justify-center gap-2"
+              className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121215]"
             >
               <span>Acceder al Portal Seguro</span>
               <ArrowRight className="w-4 h-4" />
@@ -227,7 +227,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                   type="text"
                   placeholder="Introduce el código recibido por correo"
                   {...register("token")}
-                  className="w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg px-3.5 py-2.5 outline-none border border-[#27272a] focus:border-[#a78bfa] transition-all"
+                  className="w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg px-3.5 py-2.5 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40 transition-all"
                 />
               </div>
             )}
@@ -246,7 +246,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                 </span>
               </div>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                   <Lock className="w-4 h-4" />
                 </span>
                 <input
@@ -255,17 +255,17 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                   autoComplete="new-password"
                   placeholder="••••••••••••"
                   {...register("password")}
-                  className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-10 py-2.5 outline-none border transition-all duration-150 ${
+                  className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-10 py-2.5 border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 ${
                     errors.password
-                      ? "border-[#ef4444] focus:border-[#ef4444]"
-                      : "border-[#27272a] focus:border-[#a78bfa]"
+                      ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                      : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Ocultar contraseña" : "Ver contraseña"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#fafafa] transition-colors p-1 rounded"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8b94] hover:text-[#fafafa] transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -304,7 +304,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                 </label>
                 <span className={`text-[11px] font-mono ${
                   confirmPasswordVal.length === 0
-                    ? "text-[#71717a]"
+                    ? "text-[#8b8b94]"
                     : rules.hasMatch
                     ? "text-[#34d399]"
                     : "text-[#ef4444]"
@@ -313,7 +313,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                 </span>
               </div>
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                   <ShieldCheck className="w-4 h-4" />
                 </span>
                 <input
@@ -322,17 +322,17 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
                   autoComplete="new-password"
                   placeholder="••••••••••••"
                   {...register("confirmPassword")}
-                  className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-10 py-2.5 outline-none border transition-all duration-150 ${
+                  className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-10 py-2.5 border transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 ${
                     errors.confirmPassword
-                      ? "border-[#ef4444] focus:border-[#ef4444]"
-                      : "border-[#27272a] focus:border-[#a78bfa]"
+                      ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                      : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                   }`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   aria-label={showConfirmPassword ? "Ocultar confirmación" : "Ver confirmación"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#fafafa] transition-colors p-1 rounded"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8b94] hover:text-[#fafafa] transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                 >
                   {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -346,22 +346,22 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
             <div className="bg-[#0f0f12] p-3.5 rounded-xl border border-[#27272a]/60 space-y-2 mt-4 text-left">
               <div className="text-[11px] font-mono font-medium text-[#a1a1aa] uppercase tracking-wider flex flex-wrap items-center justify-between gap-1">
                 <span>Parámetros Criptográficos</span>
-                <span className="text-[10px] text-[#71717a]">{rules.count}/4 Cumplidos</span>
+                <span className="text-[10px] text-[#8b8b94]">{rules.count}/4 Cumplidos</span>
               </div>
               <ul className="space-y-1.5 text-xs text-[#a1a1aa]">
-                <li className={`flex items-center gap-2 ${rules.hasMinLength ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                <li className={`flex items-center gap-2 ${rules.hasMinLength ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Longitud mínima de 8 caracteres</span>
                 </li>
-                <li className={`flex items-center gap-2 ${rules.hasCase ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                <li className={`flex items-center gap-2 ${rules.hasCase ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Al menos una mayúscula y una minúscula</span>
                 </li>
-                <li className={`flex items-center gap-2 ${rules.hasSymbolNum ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                <li className={`flex items-center gap-2 ${rules.hasSymbolNum ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Un número y un símbolo especial (@, #, $, etc.)</span>
                 </li>
-                <li className={`flex items-center gap-2 ${rules.hasMatch ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                <li className={`flex items-center gap-2 ${rules.hasMatch ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>Ambas contraseñas coinciden exactamente</span>
                 </li>
@@ -373,7 +373,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 group focus:outline-none focus:ring-2 focus:ring-[#a78bfa] focus:ring-offset-2 focus:ring-offset-[#121215] disabled:opacity-70 disabled:cursor-not-allowed"
+                className="w-full bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-sm py-2.5 px-4 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121215] disabled:opacity-70 disabled:cursor-not-allowed"
               >
                 {isSubmitting ? (
                   <>
@@ -390,7 +390,7 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
 
               <Link
                 to="/login"
-                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-mono text-[#a1a1aa] hover:text-[#fafafa] transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-mono text-[#a1a1aa] hover:text-[#fafafa] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Cancelar y volver al portal de acceso</span>
@@ -402,11 +402,11 @@ export function ResetPasswordPage({ onSubmitMock }: ResetPasswordPageProps) {
         {/* Security Status Badges Inside Card */}
         <div className="mt-6 pt-4 bg-[#18181b]/50 -mx-5 -mb-5 sm:-mx-8 sm:-mb-8 px-5 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#a1a1aa] border-t border-[#27272a]/40">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#34d399] animate-pulse shrink-0" />
-            <span className="font-mono text-[11px]">Nodo DICOM PACS · Conectado</span>
+            <ShieldCheck className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+            <span className="font-mono text-[11px]">Portal Clínico LungSeg · Acceso por rol</span>
           </div>
           <span className="text-[10px] px-2 py-0.5 rounded bg-[#27272a] text-[#a1a1aa] font-mono">
-            HIPAA & RGPD LEVEL-4
+            SESIÓN PROTEGIDA
           </span>
         </div>
       </div>

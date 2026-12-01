@@ -13,10 +13,8 @@ import {
   ShieldCheck, 
   AlertCircle, 
   Loader2, 
-  Activity, 
-  PhoneCall, 
   ArrowRight,
-  Database
+  Info,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
@@ -112,24 +110,22 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col gap-5 sm:gap-6 py-2 sm:py-4">
-      {/* Top IAM Breadcrumbs */}
+      {/* Top Institutional Banner */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-[#121215] border border-[#27272a] px-4 sm:px-5 py-2.5 rounded-xl">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] sm:text-xs font-mono min-w-0">
           <ShieldCheck className="w-4 h-4 text-[#a78bfa] shrink-0" />
-          <span className="text-[#a78bfa] font-semibold uppercase">SERVICIOS CENTRALES IAM // SIS-HOSP-09</span>
+          <span className="text-[#a78bfa] font-semibold uppercase">PULMOSCAN AI // PORTAL DE ACTIVACIÓN</span>
           <span className="text-[#52525b] hidden sm:inline">/</span>
-          <span className="text-[#a1a1aa]">POLÍTICA DE IDENTIDAD ENTORNO CRÍTICO</span>
+          <span className="text-[#a1a1aa]">HABILITACIÓN DE CUENTAS</span>
         </div>
         <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono shrink-0">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#34d399] animate-pulse" />
-          <span className="text-[#34d399]">ENCLAVE SINCRO: ACTIVO</span>
-          <span className="px-2 py-0.5 rounded bg-[#18181b] text-[#a1a1aa] border border-[#27272a]">
-            SEC-3
+          <span className="px-2 py-0.5 rounded bg-[#18181b] text-[#34d399] border border-[#27272a]">
+            USO ÚNICO
           </span>
         </div>
       </div>
 
-      {/* Main Grid: Form (left) + Tactical Context (right) */}
+      {/* Main Grid: Form (left) + Institutional Guidance (right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Col: Form Area */}
         <div className="lg:col-span-8 flex flex-col gap-5 min-w-0">
@@ -141,16 +137,16 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
 
             <div className="relative z-10 flex flex-col gap-1.5 mb-6">
               <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-mono text-[#a78bfa]">
-                <span>MÓDULO DE GESTIÓN DE ACCESOS CRÍTICOS</span>
+                <span>ACTIVACIÓN DE CUENTA INSTITUCIONAL</span>
                 <span className="px-1.5 py-0.5 rounded bg-[#a78bfa]/15 text-[10px] text-[#c4b5fd]">
-                  DICOM 3.0 / HIPAA READY
+                  ALTA SEGURA
                 </span>
               </div>
               <h1 className="text-xl sm:text-2xl font-bold text-[#fafafa] tracking-tight">
                 Activación y Desbloqueo de Credencial Clínica
               </h1>
               <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                Configure su credencial de acceso a la estación de trabajo y análisis volumétrico de nódulos pulmonares. Procedimiento auditado por la Dirección Médica.
+                Configura tu contraseña de acceso al portal institucional LungSeg para entrar con tu cuenta asignada.
               </p>
             </div>
 
@@ -174,17 +170,17 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                       Credencial Facultativa Activada con Éxito
                     </h2>
                     <p className="text-xs text-[#34d399] font-mono">
-                      Certificado de radiólogo distribuido al clúster PACS.
+                      Cuenta verificada y lista para iniciar sesión.
                     </p>
                   </div>
                 </div>
                 <p className="text-xs text-[#a1a1aa] leading-relaxed">
-                  Su cuenta ha sido validada y su clave criptográfica ha sido sellada. Ya puede iniciar sesión con su correo y contraseña en la estación médica.
+                  Tu contraseña ha sido registrada correctamente. Ya puedes iniciar sesión con tu correo electrónico institucional en el portal.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate("/login")}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all shadow-md"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#18181b]"
                 >
                   <span>Iniciar Sesión en PulmoScan</span>
                   <ArrowRight className="w-4 h-4" />
@@ -199,27 +195,29 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                     <label htmlFor="token" className="text-xs font-medium text-[#fafafa] tracking-wide block">
                       Código de Asignación Hospitalaria o Token
                     </label>
-                    <span className="text-[10px] text-[#71717a] font-mono">Formato RAD-XXXX-NNNN</span>
+                    <span className="text-[10px] text-[#8b8b94] font-mono">Token de invitación</span>
                   </div>
                   <div className="relative">
-                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                       <Key className="w-4 h-4" />
                     </span>
                     <input
                       id="token"
                       type="text"
-                      placeholder="Ej. RAD-VAL-8821-TK"
+                      placeholder="Introduce tu token de invitación"
                       {...register("token")}
-                      className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-3.5 py-2.5 outline-none border transition-all ${
-                        errors.token ? "border-[#ef4444]" : "border-[#27272a] focus:border-[#a78bfa]"
+                      className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-3.5 py-2.5 border transition-all focus-visible:outline-none focus-visible:ring-2 ${
+                        errors.token
+                          ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                          : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                       }`}
                     />
                   </div>
                   {errors.token && (
                     <p className="text-[11px] text-[#ef4444]">{errors.token.message}</p>
                   )}
-                  <p className="text-[11px] text-[#71717a]">
-                    Proporcionado en el correo de invitación por la Jefatura del Servicio de Radiología.
+                  <p className="text-[11px] text-[#8b8b94]">
+                    Proporcionado en tu correo o enlace de invitación institucional.
                   </p>
                 </div>
 
@@ -231,7 +229,7 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                       Nueva Contraseña Criptográfica
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                         <Lock className="w-4 h-4" />
                       </span>
                       <input
@@ -240,15 +238,17 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                         autoComplete="new-password"
                         placeholder="••••••••••••"
                         {...register("password")}
-                        className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-10 py-2.5 outline-none border transition-all ${
-                          errors.password ? "border-[#ef4444]" : "border-[#27272a] focus:border-[#a78bfa]"
+                        className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-10 py-2.5 border transition-all focus-visible:outline-none focus-visible:ring-2 ${
+                          errors.password
+                            ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                            : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                         }`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label={showPassword ? "Ocultar" : "Ver"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#fafafa] p-1"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8b94] hover:text-[#fafafa] p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -264,7 +264,7 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                       Confirmar Contraseña
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#71717a] pointer-events-none">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b8b94] pointer-events-none">
                         <Lock className="w-4 h-4" />
                       </span>
                       <input
@@ -273,15 +273,17 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                         autoComplete="new-password"
                         placeholder="••••••••••••"
                         {...register("confirmPassword")}
-                        className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#52525b] text-sm rounded-lg pl-10 pr-10 py-2.5 outline-none border transition-all ${
-                          errors.confirmPassword ? "border-[#ef4444]" : "border-[#27272a] focus:border-[#a78bfa]"
+                        className={`w-full bg-[#09090b] text-[#fafafa] placeholder:text-[#8b8b94] text-sm rounded-lg pl-10 pr-10 py-2.5 border transition-all focus-visible:outline-none focus-visible:ring-2 ${
+                          errors.confirmPassword
+                            ? "border-[#ef4444] focus-visible:border-[#ef4444] focus-visible:ring-[#ef4444]/40"
+                            : "border-[#27272a] focus-visible:border-[#a78bfa] focus-visible:ring-[#a78bfa]/40"
                         }`}
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                         aria-label={showConfirmPassword ? "Ocultar" : "Ver"}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#71717a] hover:text-[#fafafa] p-1"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8b8b94] hover:text-[#fafafa] p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                       >
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -295,27 +297,27 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                 {/* Policy Checklist */}
                 <div className="bg-[#0f0f12] p-4 rounded-xl border border-[#27272a] space-y-2 text-left">
                   <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono text-[#a1a1aa] uppercase">
-                    <span>Matriz de Seguridad Hospitalaria (ENS / Argon2id)</span>
-                    <span className="text-[#71717a]">{rules.count}/5 Requisitos</span>
+                    <span>Requisitos de Seguridad de la Contraseña</span>
+                    <span className="text-[#a1a1aa]">{rules.count}/5 Requisitos</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#a1a1aa]">
-                    <div className={`flex items-center gap-2 ${rules.hasMinLength ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                    <div className={`flex items-center gap-2 ${rules.hasMinLength ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Mínimo 8 caracteres</span>
                     </div>
-                    <div className={`flex items-center gap-2 ${rules.hasUpperLower ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                    <div className={`flex items-center gap-2 ${rules.hasUpperLower ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Mayúsculas y minúsculas</span>
                     </div>
-                    <div className={`flex items-center gap-2 ${rules.hasDigit ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                    <div className={`flex items-center gap-2 ${rules.hasDigit ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Al menos un número</span>
                     </div>
-                    <div className={`flex items-center gap-2 ${rules.hasSpecial ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                    <div className={`flex items-center gap-2 ${rules.hasSpecial ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Caracteres especiales (@, #, $)</span>
                     </div>
-                    <div className={`flex items-center gap-2 sm:col-span-2 ${rules.hasMatch ? "text-[#34d399]" : "text-[#71717a]"}`}>
+                    <div className={`flex items-center gap-2 sm:col-span-2 ${rules.hasMatch ? "text-[#34d399]" : "text-[#8b8b94]"}`}>
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Ambas contraseñas coinciden</span>
                     </div>
@@ -326,7 +328,7 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                 <div className="pt-2 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <Link
                     to="/login"
-                    className="text-xs font-mono text-[#a1a1aa] hover:text-[#fafafa] transition-colors text-center sm:text-left"
+                    className="text-xs font-mono text-[#a1a1aa] hover:text-[#fafafa] transition-colors text-center sm:text-left rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                   >
                     ¿Ya tienes credencial activa? Inicia sesión
                   </Link>
@@ -334,7 +336,7 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] font-semibold text-xs tracking-wide flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121215]"
                   >
                     {isSubmitting ? (
                       <>
@@ -354,59 +356,57 @@ export function ActivateAccountPage({ onSubmitMock }: ActivateAccountPageProps) 
           </div>
         </div>
 
-        {/* Right Col: Tactical Context / Support Rail */}
+        {/* Right Col: Neutral Institutional Guidance */}
         <div className="lg:col-span-4 flex flex-col gap-4 text-left">
-          {/* Emergency Card */}
-          <div className="bg-[#18181b] border border-[#ef4444]/30 p-5 rounded-2xl relative overflow-hidden">
-            <div className="flex items-center justify-between text-[#ef4444] text-xs font-mono mb-2">
+          {/* Guidance Card */}
+          <div className="bg-[#18181b] border border-[#27272a] p-5 rounded-2xl relative overflow-hidden">
+            <div className="flex items-center justify-between text-[#a78bfa] text-xs font-mono mb-2">
               <span className="flex items-center gap-1.5 font-semibold">
-                <PhoneCall className="w-4 h-4" />
-                GUARDIA MÉDICA CRÍTICA
+                <Info className="w-4 h-4" />
+                AYUDA PARA LA ACTIVACIÓN
               </span>
-              <span className="w-2 h-2 rounded-full bg-[#ef4444] animate-ping" />
             </div>
             <h3 className="text-sm font-semibold text-[#fafafa] mb-1">
-              Soporte Radiología 24/7
+              Token de invitación institucional
             </h3>
             <p className="text-xs text-[#a1a1aa] leading-relaxed mb-3">
-              En caso de bloqueo o guardia urgente de tórax, contacte a la Centralita IAM (Ext. 4402).
+              Si tu enlace de invitación expiró o ya fue utilizado, solicita una nueva invitación al administrador del portal.
             </p>
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2 text-xs font-mono">
               <div className="p-2 rounded bg-[#121215] border border-[#27272a]">
-                <span className="text-[10px] text-[#71717a] block">Ext. Prioritaria</span>
-                <span className="text-sm font-bold text-[#a78bfa]">4402</span>
+                <span className="text-[10px] text-[#a1a1aa] block">Vigencia</span>
+                <span className="text-xs font-semibold text-[#a78bfa]">Uso único</span>
               </div>
               <div className="p-2 rounded bg-[#121215] border border-[#27272a]">
-                <span className="text-[10px] text-[#71717a] block">Centralita</span>
-                <span className="text-sm font-bold text-[#fafafa]">91-450-00</span>
+                <span className="text-[10px] text-[#a1a1aa] block">Acceso</span>
+                <span className="text-xs font-semibold text-[#fafafa]">Según rol</span>
               </div>
             </div>
           </div>
 
-          {/* Telemetry card */}
+          {/* Account Security Info Card */}
           <div className="bg-[#121215] border border-[#27272a] p-5 rounded-2xl space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-[#a1a1aa]">
-              <span>ESTADO DE ENCLAVE CLÍNICO</span>
-              <Activity className="w-4 h-4 text-[#34d399]" />
+              <span>CONTROL DE ACCESO</span>
+              <ShieldCheck className="w-4 h-4 text-[#34d399]" />
             </div>
-            <div className="space-y-2 text-xs font-mono bg-[#09090b] p-3 rounded-xl border border-[#27272a]/60">
-              <div className="flex items-center justify-between">
-                <span className="text-[#71717a]">PACS Gateway</span>
-                <span className="text-[#34d399] font-medium">CONECTADO</span>
+            <div className="space-y-2 text-xs bg-[#09090b] p-3 rounded-xl border border-[#27272a]/60">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#a1a1aa]">Validación</span>
+                <span className="text-[#34d399] font-mono text-[11px]">Token temporal</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#71717a]">Inferencia IA</span>
-                <span className="text-[#34d399] font-medium">ONLINE (0.04s)</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#a1a1aa]">Política clave</span>
+                <span className="text-[#fafafa] font-mono text-[11px]">Mín. 8 caracteres</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#71717a]">Clúster TLS</span>
-                <span className="text-[#a78bfa] font-medium">1.3 SYNC</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#a1a1aa]">Registro</span>
+                <span className="text-[#a78bfa] font-mono text-[11px]">Auditado en servidor</span>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-[11px] text-[#71717a]">
-              <Database className="w-3.5 h-3.5 text-[#a78bfa]" />
-              <span>Base de datos Render / PostgreSQL sincronizada</span>
-            </div>
+            <p className="text-[11px] text-[#a1a1aa] leading-relaxed">
+              El estado en tiempo real de la API se muestra en la barra superior e inferior del portal.
+            </p>
           </div>
         </div>
       </div>

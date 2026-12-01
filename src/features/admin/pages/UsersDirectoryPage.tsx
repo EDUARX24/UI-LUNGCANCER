@@ -21,13 +21,23 @@ import {
   useRolesCatalogQuery,
   useUpdateAdminUserStatusMutation,
 } from "../hooks/useAdmin";
-import type { UpdatableUserStatus, UserAccountStatus } from "../types";
-import { extractApiError } from "@/lib/api/errors";
+import type { AdminUserItem, UpdatableUserStatus, UserAccountStatus } from "../types";
+import { formatAdminErrorMessage } from "../schemas/admin.schemas";
 import { formatDateTime, getInitials } from "@/lib/formatters";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { UserStatusBadge } from "../components/UserStatusBadge";
 import { InviteClinicianDialog } from "../components/InviteClinicianDialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export function UsersDirectoryPage() {
   const navigate = useNavigate();
@@ -40,6 +50,7 @@ export function UsersDirectoryPage() {
   const [roleFilter, setRoleFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserAccountStatus | "">("");
   const [isInviteOpen, setIsInviteOpen] = useState(false);
+  const [pendingSuspendUser, setPendingSuspendUser] = useState<AdminUserItem | null>(null);
 
   // Debounce search input to avoid flooding GET /api/v1/users on every keystroke
   useEffect(() => {
@@ -72,13 +83,16 @@ export function UsersDirectoryPage() {
     mutate: (variables: { userId: string; status: UpdatableUserStatus }) =>
       baseStatusMutation.mutate(variables, {
         onSuccess: (updatedUser) => {
+          setPendingSuspendUser(null);
           toast.success(
             `Estado de ${updatedUser.first_name} ${updatedUser.last_name} actualizado a "${updatedUser.status}".`
           );
         },
         onError: (err) => {
-          const parsed = extractApiError(err, "No se pudo actualizar el estado del usuario.");
-          toast.error(parsed.message);
+          setPendingSuspendUser(null);
+          toast.error(
+            formatAdminErrorMessage(err, "No se pudo actualizar el estado del usuario.")
+          );
         },
       }),
   };
@@ -146,7 +160,7 @@ export function UsersDirectoryPage() {
           {/* Status Summary Badges */}
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#121215] border border-[#27272a] text-xs font-mono text-[#a1a1aa]">
-              <span className="text-[#71717a]">Total:</span>
+              <span className="text-[#8b8b94]">Total:</span>
               <span className="font-semibold text-[#fafafa]">{total} usuarios</span>
             </div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#121215] border border-[#27272a] text-xs font-mono text-[#34d399]">
@@ -168,7 +182,7 @@ export function UsersDirectoryPage() {
         <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
           <Link
             to="/admin/roles"
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#fafafa] text-xs font-medium transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#fafafa] text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
           >
             <Shield className="w-4 h-4 text-[#a78bfa]" />
             <span>Roles &amp; Permisos</span>
@@ -176,7 +190,7 @@ export function UsersDirectoryPage() {
           <button
             type="button"
             onClick={() => setIsInviteOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] text-xs font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#a78bfa] hover:bg-[#c4b5fd] text-[#0a0012] text-xs font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa] focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090b]"
           >
             <UserPlus className="w-4 h-4" />
             <span>+ Invitar Facultativo</span>
@@ -187,14 +201,14 @@ export function UsersDirectoryPage() {
       {/* Filter & Search Toolbar */}
       <div className="bg-[#0c0c0f] border border-[#27272a] rounded-xl p-2.5 flex flex-col md:flex-row md:items-center gap-2.5 w-full shadow-sm">
         <div className="relative flex-1 min-w-0">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#71717a]" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#8b8b94]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             aria-label="Buscar usuarios por nombre o correo"
             placeholder="Buscar por nombre, apellidos o correo institucional..."
-            className="w-full bg-[#121215] text-xs text-[#fafafa] placeholder:text-[#52525b] rounded-lg pl-9 pr-3 py-2 border border-[#27272a] focus:outline-none focus:border-[#a78bfa]"
+            className="w-full bg-[#121215] text-xs text-[#fafafa] placeholder:text-[#8b8b94] rounded-lg pl-9 pr-3 py-2 border border-[#27272a] focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40"
           />
         </div>
 
@@ -206,7 +220,7 @@ export function UsersDirectoryPage() {
               setRoleFilter(e.target.value);
               setPage(1);
             }}
-            className="flex-1 sm:flex-none bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 py-2 focus:outline-none focus:border-[#a78bfa] cursor-pointer"
+            className="flex-1 sm:flex-none bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40 cursor-pointer"
           >
             <option value="">Rol: Todos</option>
             {(rolesQuery.data?.data ?? []).map((r) => (
@@ -223,7 +237,7 @@ export function UsersDirectoryPage() {
               setStatusFilter(e.target.value as UserAccountStatus | "");
               setPage(1);
             }}
-            className="flex-1 sm:flex-none bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 py-2 focus:outline-none focus:border-[#a78bfa] cursor-pointer"
+            className="flex-1 sm:flex-none bg-[#121215] hover:bg-[#18181b] text-xs text-[#fafafa] border border-[#27272a] rounded-lg px-3 py-2 focus-visible:outline-none focus-visible:border-[#a78bfa] focus-visible:ring-2 focus-visible:ring-[#a78bfa]/40 cursor-pointer"
           >
             <option value="">Estado: Todos</option>
             <option value="active">Activo</option>
@@ -238,7 +252,7 @@ export function UsersDirectoryPage() {
               onClick={handleResetFilters}
               title="Restablecer filtros"
               aria-label="Restablecer filtros"
-              className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] transition-colors"
+              className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
             >
               <FilterX className="w-4 h-4" />
             </button>
@@ -247,7 +261,7 @@ export function UsersDirectoryPage() {
               onClick={() => usersQuery.refetch()}
               title="Actualizar datos"
               aria-label="Actualizar datos"
-              className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] transition-colors"
+              className="p-2 rounded-lg bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-[#a1a1aa] hover:text-[#fafafa] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
             >
               <RefreshCw
                 className={`w-4 h-4 ${usersQuery.isFetching ? "animate-spin text-[#a78bfa]" : ""}`}
@@ -263,12 +277,12 @@ export function UsersDirectoryPage() {
           <AlertCircle className="h-4 w-4 text-[#ef4444]" />
           <AlertDescription className="text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span>
-              {extractApiError(usersQuery.error, "No se pudo cargar el directorio de usuarios.").message}
+              {formatAdminErrorMessage(usersQuery.error, "No se pudo cargar el directorio de usuarios.")}
             </span>
             <button
               type="button"
               onClick={() => usersQuery.refetch()}
-              className="underline font-medium text-[#fafafa] self-start sm:self-auto"
+              className="underline font-medium text-[#fafafa] self-start sm:self-auto rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
             >
               Reintentar
             </button>
@@ -419,7 +433,7 @@ export function UsersDirectoryPage() {
                           <button
                             type="button"
                             onClick={() => navigate(`/admin/users/${u.id}`)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs font-medium text-[#fafafa] transition-colors whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#18181b] border border-[#27272a] text-xs font-medium text-[#fafafa] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                           >
                             <Eye className="w-3.5 h-3.5 text-[#a78bfa]" />
                             <span>Ver exp.</span>
@@ -432,7 +446,7 @@ export function UsersDirectoryPage() {
                               onClick={() =>
                                 statusMutation.mutate({ userId: u.id, status: "active" })
                               }
-                              className="px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#18181b] border border-[#34d399]/30 text-xs font-medium text-[#34d399] transition-colors whitespace-nowrap disabled:opacity-50"
+                              className="px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#18181b] border border-[#34d399]/30 text-xs font-medium text-[#34d399] transition-colors whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                             >
                               Reactivar
                             </button>
@@ -442,10 +456,9 @@ export function UsersDirectoryPage() {
                             <button
                               type="button"
                               disabled={statusMutation.isPending}
-                              onClick={() =>
-                                statusMutation.mutate({ userId: u.id, status: "suspended" })
-                              }
-                              className="px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#3b1111]/40 border border-[#ef4444]/30 text-xs font-medium text-[#fca5a5] transition-colors whitespace-nowrap disabled:opacity-50"
+                              onClick={() => setPendingSuspendUser(u)}
+                              aria-label={`Suspender usuario ${fullName}`}
+                              className="px-2.5 py-1 rounded-md bg-[#121215] hover:bg-[#3b1111]/40 border border-[#ef4444]/30 text-xs font-medium text-[#fca5a5] transition-colors whitespace-nowrap disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
                             >
                               Suspender
                             </button>
@@ -484,7 +497,7 @@ export function UsersDirectoryPage() {
         </div>
         <Link
           to="/admin/audit"
-          className="inline-flex items-center gap-1.5 text-[#a78bfa] hover:text-[#c4b5fd] hover:underline shrink-0"
+          className="inline-flex items-center gap-1.5 text-[#a78bfa] hover:text-[#c4b5fd] hover:underline shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
         >
           <History className="w-3.5 h-3.5" />
           <span>Ver auditoría</span>
@@ -495,6 +508,71 @@ export function UsersDirectoryPage() {
         isOpen={isInviteOpen}
         onClose={() => setIsInviteOpen(false)}
       />
+
+      {/* AlertDialog Confirmation before Suspending User */}
+      <AlertDialog
+        open={Boolean(pendingSuspendUser)}
+        onOpenChange={(open) => {
+          if (!open && !statusMutation.isPending) {
+            setPendingSuspendUser(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar suspensión de cuenta</AlertDialogTitle>
+            <AlertDialogDescription>
+              Suspender esta cuenta revocará de inmediato todas sus sesiones activas en el servidor e
+              impedirá el acceso al portal hasta que sea reactivada por un administrador.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {pendingSuspendUser && (
+            <div className="p-3 rounded-lg bg-[#121215] border border-[#27272a] text-xs space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[#a1a1aa]">Usuario afectado:</span>
+                <strong className="text-[#fafafa]">
+                  {`${pendingSuspendUser.first_name} ${pendingSuspendUser.last_name}`.trim() ||
+                    pendingSuspendUser.email}
+                </strong>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                <span className="text-[#71717a]">Roles actuales:</span>
+                <span className="text-[#a78bfa]">
+                  {pendingSuspendUser.roles.length > 0
+                    ? pendingSuspendUser.roles.join(", ")
+                    : "Sin roles"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={statusMutation.isPending}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={statusMutation.isPending || !pendingSuspendUser}
+              onClick={() => {
+                if (pendingSuspendUser) {
+                  statusMutation.mutate({
+                    userId: pendingSuspendUser.id,
+                    status: "suspended",
+                  });
+                }
+              }}
+            >
+              {statusMutation.isPending ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Suspendiendo...
+                </span>
+              ) : (
+                "Suspender cuenta"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
