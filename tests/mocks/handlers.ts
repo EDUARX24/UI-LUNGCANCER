@@ -423,4 +423,287 @@ export const handlers = [
       size: 20,
     });
   }),
+
+  // Patients
+  http.get("*/patients", ({ request }) => {
+    const url = new URL(request.url);
+    const page = Number(url.searchParams.get("page") || "1");
+    const size = Number(url.searchParams.get("size") || "20");
+    const status = url.searchParams.get("status") || "";
+    const search = (url.searchParams.get("search") || "").toLowerCase();
+
+    const allPatients = [
+      {
+        id: "pat-1111-1111-1111-111111111111",
+        patient_code: "PAT-000001",
+        first_name: "Alejandra",
+        last_name: "Larios",
+        birth_date: "1978-04-12",
+        sex: "female",
+        status: "active",
+        created_at: "2026-11-18T10:00:00Z",
+        updated_at: "2026-11-20T12:00:00Z",
+        user_id: "22222222-2222-2222-2222-222222222222",
+      },
+      {
+        id: "pat-2222-2222-2222-222222222222",
+        patient_code: "PAT-000002",
+        first_name: "Roberto",
+        last_name: "Navarro",
+        birth_date: "1964-09-03",
+        sex: "male",
+        status: "inactive",
+        created_at: "2026-11-19T09:30:00Z",
+        updated_at: "2026-11-21T14:15:00Z",
+        user_id: null,
+      },
+    ];
+
+    const filtered = allPatients.filter((p) => {
+      const matchesStatus = !status || p.status === status;
+      const matchesSearch =
+        !search ||
+        p.patient_code.toLowerCase().includes(search) ||
+        `${p.first_name} ${p.last_name}`.toLowerCase().includes(search);
+      return matchesStatus && matchesSearch;
+    });
+
+    return HttpResponse.json({
+      data: filtered,
+      total: filtered.length,
+      page,
+      size,
+    });
+  }),
+
+  http.post("*/patients", async ({ request }) => {
+    const body = (await request.json()) as {
+      first_name?: string;
+      last_name?: string;
+      birth_date?: string | null;
+      sex?: string | null;
+      identification_type?: string | null;
+      identification_number?: string | null;
+      research_code?: unknown;
+    };
+
+    if ("research_code" in body || !body.first_name?.trim() || !body.last_name?.trim()) {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "La solicitud no es válida.",
+          },
+        },
+        { status: 422 }
+      );
+    }
+
+    if (Boolean(body.identification_type) !== Boolean(body.identification_number)) {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "La solicitud no es válida.",
+          },
+        },
+        { status: 422 }
+      );
+    }
+
+    if (body.identification_number === "99999999Z") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "RESOURCE_CONFLICT",
+            message: "La operación entra en conflicto con el estado del recurso.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+
+    return HttpResponse.json(
+      {
+        id: "pat-3333-3333-3333-333333333333",
+        patient_code: "PAT-000003",
+        first_name: body.first_name.trim(),
+        last_name: body.last_name.trim(),
+        birth_date: body.birth_date ?? null,
+        sex: body.sex ?? null,
+        status: "active",
+        created_at: "2026-11-30T23:40:00Z",
+        updated_at: "2026-11-30T23:40:00Z",
+        user_id: null,
+      },
+      { status: 201 }
+    );
+  }),
+
+  // Must be registered before */patients/:patientId
+  http.get("*/patients/me", () => {
+    return HttpResponse.json({
+      id: "pat-1111-1111-1111-111111111111",
+      patient_code: "PAT-000001",
+      first_name: "Alejandra",
+      last_name: "Larios",
+      birth_date: "1978-04-12",
+      sex: "female",
+      status: "active",
+      created_at: "2026-11-18T10:00:00Z",
+      updated_at: "2026-11-20T12:00:00Z",
+      user_id: "22222222-2222-2222-2222-222222222222",
+    });
+  }),
+
+  http.get("*/patients/:patientId", ({ params, request }) => {
+    if (params.patientId === "missing-patient-id") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "RESOURCE_NOT_FOUND",
+            message: "El recurso solicitado no existe.",
+          },
+        },
+        { status: 404 }
+      );
+    }
+
+    const authHeader = request.headers.get("Authorization") || "";
+    const basePatient = {
+      id: String(params.patientId),
+      patient_code: "PAT-000001",
+      first_name: "Alejandra",
+      last_name: "Larios",
+      birth_date: "1978-04-12",
+      sex: "female",
+      status: "active",
+      created_at: "2026-11-18T10:00:00Z",
+      updated_at: "2026-11-20T12:00:00Z",
+      user_id: "22222222-2222-2222-2222-222222222222",
+    };
+
+    if (authHeader.includes("no-sensitive")) {
+      return HttpResponse.json(basePatient);
+    }
+
+    return HttpResponse.json({
+      ...basePatient,
+      identification_type: "dni",
+      identification_number: "12345678A",
+    });
+  }),
+
+  http.patch("*/patients/:patientId", async ({ params, request }) => {
+    if (params.patientId === "missing-patient-id") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "RESOURCE_NOT_FOUND",
+            message: "El recurso solicitado no existe.",
+          },
+        },
+        { status: 404 }
+      );
+    }
+    const body = (await request.json()) as {
+      first_name?: string;
+      last_name?: string;
+      birth_date?: string | null;
+      sex?: string | null;
+    };
+
+    return HttpResponse.json({
+      id: String(params.patientId),
+      patient_code: "PAT-000001",
+      first_name: body.first_name ?? "Alejandra",
+      last_name: body.last_name ?? "Larios",
+      birth_date: body.birth_date !== undefined ? body.birth_date : "1978-04-12",
+      sex: body.sex !== undefined ? body.sex : "female",
+      status: "active",
+      created_at: "2026-11-18T10:00:00Z",
+      updated_at: "2026-11-30T23:41:00Z",
+      user_id: "22222222-2222-2222-2222-222222222222",
+    });
+  }),
+
+  http.patch("*/patients/:patientId/status", async ({ params, request }) => {
+    const body = (await request.json()) as { status: string };
+    return HttpResponse.json({
+      id: String(params.patientId),
+      patient_code: "PAT-000001",
+      first_name: "Alejandra",
+      last_name: "Larios",
+      birth_date: "1978-04-12",
+      sex: "female",
+      status: body.status,
+      created_at: "2026-11-18T10:00:00Z",
+      updated_at: "2026-11-30T23:42:00Z",
+      user_id: "22222222-2222-2222-2222-222222222222",
+    });
+  }),
+
+  http.put("*/patients/:patientId/user", async ({ params, request }) => {
+    const body = (await request.json()) as { user_id: string };
+    if (body.user_id === "inactive-user-id") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "ACCOUNT_INACTIVE",
+            message: "La cuenta de usuario no está activa.",
+          },
+        },
+        { status: 403 }
+      );
+    }
+    if (body.user_id === "non-patient-role-id") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "FORBIDDEN",
+            message: "No tienes permisos para realizar esta acción.",
+          },
+        },
+        { status: 403 }
+      );
+    }
+    return HttpResponse.json({
+      id: String(params.patientId),
+      patient_code: "PAT-000002",
+      first_name: "Roberto",
+      last_name: "Navarro",
+      birth_date: "1964-09-03",
+      sex: "male",
+      status: "active",
+      created_at: "2026-11-19T09:30:00Z",
+      updated_at: "2026-11-30T23:43:00Z",
+      user_id: body.user_id,
+    });
+  }),
+
+  http.delete("*/patients/:patientId/user", ({ params }) => {
+    if (params.patientId === "pat-unlinked") {
+      return HttpResponse.json(
+        {
+          error: {
+            code: "RESOURCE_CONFLICT",
+            message: "La operación entra en conflicto con el estado del recurso.",
+          },
+        },
+        { status: 409 }
+      );
+    }
+    return HttpResponse.json({
+      id: String(params.patientId),
+      patient_code: "PAT-000001",
+      first_name: "Alejandra",
+      last_name: "Larios",
+      birth_date: "1978-04-12",
+      sex: "female",
+      status: "active",
+      created_at: "2026-11-18T10:00:00Z",
+      updated_at: "2026-11-30T23:44:00Z",
+      user_id: null,
+    });
+  }),
 ];

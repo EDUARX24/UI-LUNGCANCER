@@ -13,6 +13,10 @@ import { UsersDirectoryPage } from "@/features/admin/pages/UsersDirectoryPage";
 import { UserDetailPage } from "@/features/admin/pages/UserDetailPage";
 import { RolesPermissionsPage } from "@/features/admin/pages/RolesPermissionsPage";
 import { AuditEventsPage } from "@/features/admin/pages/AuditEventsPage";
+import { PatientsDirectoryPage } from "@/features/patient/pages/PatientsDirectoryPage";
+import { PatientCreatePage } from "@/features/patient/pages/PatientCreatePage";
+import { PatientEditPage } from "@/features/patient/pages/PatientEditPage";
+import { MyPatientRecordPage } from "@/features/patient/pages/MyPatientRecordPage";
 import { PatientStudiesPage } from "@/features/patient/pages/PatientStudiesPage";
 import { RootRedirect } from "./RootRedirect";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
@@ -67,6 +71,38 @@ export const router = createBrowserRouter([
             element: (
               <ProtectedRoute requiredRoles={["ADMIN"]}>
                 <AuditEventsPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "admin/patients",
+            element: (
+              <ProtectedRoute requiredRoles={["ADMIN"]}>
+                <PatientsDirectoryPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "admin/patients/new",
+            element: (
+              <ProtectedRoute requiredRoles={["ADMIN"]}>
+                <PatientCreatePage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "admin/patients/:patientId",
+            element: (
+              <ProtectedRoute requiredRoles={["ADMIN"]}>
+                <PatientEditPage />
+              </ProtectedRoute>
+            ),
+          },
+          {
+            path: "my-record",
+            element: (
+              <ProtectedRoute requiredRoles={["PATIENT"]}>
+                <MyPatientRecordPage />
               </ProtectedRoute>
             ),
           },

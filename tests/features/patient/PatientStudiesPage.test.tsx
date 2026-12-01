@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { PatientStudiesPage } from "@/features/patient/pages/PatientStudiesPage";
 
@@ -19,17 +19,8 @@ vi.mock("@/features/auth/context/AuthContext", () => ({
   }),
 }));
 
-vi.mock("sonner", () => ({
-  toast: {
-    success: vi.fn(),
-    info: vi.fn(),
-    warning: vi.fn(),
-    error: vi.fn(),
-  },
-}));
-
 describe("PatientStudiesPage Component", () => {
-  it("renders patient welcome, studies list, and report download buttons", () => {
+  it("indicates studies are not yet available, removes simulated downloads, and links to /my-record", () => {
     render(
       <MemoryRouter>
         <PatientStudiesPage />
@@ -40,12 +31,17 @@ describe("PatientStudiesPage Component", () => {
       screen.getByRole("heading", { name: /Mis Estudios TC e Informes Clínicos/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Alejandra Larios/i)).toBeInTheDocument();
-    expect(screen.getByText("TC-2024-8898")).toBeInTheDocument();
-    expect(screen.getByText(/Informe Validado/i)).toBeInTheDocument();
-    expect(screen.getByText(/TC-2024-7102/i)).toBeInTheDocument();
+    expect(screen.getByText(/MÓDULO EN PREPARACIÓN/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Los estudios e informes clínicos todavía no están disponibles/i)
+    ).toBeInTheDocument();
 
-    const downloadButtons = screen.getAllByRole("button", { name: /Descargar Informe \(PDF\)/i });
-    expect(downloadButtons.length).toBeGreaterThan(0);
-    fireEvent.click(downloadButtons[0]);
+    // Must not show fake studies or fake PDF downloads
+    expect(screen.queryByText("TC-2024-8898")).not.toBeInTheDocument();
+    expect(screen.queryByText("TC-2024-7102")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Descargar Informe/i })).not.toBeInTheDocument();
+
+    const recordLink = screen.getByRole("link", { name: /Consultar mi expediente/i });
+    expect(recordLink).toHaveAttribute("href", "/my-record");
   });
 });

@@ -13,7 +13,7 @@ export function RootRedirect() {
   }
 
   if (user.roles?.includes("PATIENT")) {
-    return <Navigate to="/my-studies" replace />;
+    return <Navigate to="/my-record" replace />;
   }
 
   return <Navigate to="/admin" replace />;

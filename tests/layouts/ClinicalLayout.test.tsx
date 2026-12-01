@@ -58,6 +58,8 @@ describe("ClinicalLayout Component", () => {
     expect(screen.getByText(/Segmentación IA & Modelos/i)).toBeInTheDocument();
     expect(screen.getByText(/Nodos PACS \/ DICOM/i)).toBeInTheDocument();
     expect(screen.getByText(/Usuarios & Roles Clínicos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Directorio de Pacientes/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^Mi expediente$/i)).not.toBeInTheDocument();
     expect(screen.getByText(/Sesión Técnica \(JWT\/CSRF\)/i)).toBeInTheDocument();
 
     // Telemetry widget for Admin
@@ -110,6 +112,7 @@ describe("ClinicalLayout Component", () => {
 
     // Patient navigation
     expect(screen.getByText(/Servicios del Paciente/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mi expediente/i)).toBeInTheDocument();
     expect(screen.getByText(/Mis Estudios e Informes TC/i)).toBeInTheDocument();
     expect(screen.getByText(/Mi Perfil & Seguridad/i)).toBeInTheDocument();
 
@@ -117,6 +120,7 @@ describe("ClinicalLayout Component", () => {
     expect(screen.queryByText(/Panel Principal/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Nodos PACS \/ DICOM/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Usuarios & Roles Clínicos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Directorio de Pacientes/i)).not.toBeInTheDocument();
 
     // Hardware telemetry must be hidden
     expect(screen.queryByText(/Telemetría Nodo/i)).not.toBeInTheDocument();

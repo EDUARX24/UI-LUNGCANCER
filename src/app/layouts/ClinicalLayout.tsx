@@ -19,7 +19,9 @@ import {
   Menu,
   X,
   Shield,
-  History
+  History,
+  ClipboardList,
+  FileBadge2
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -131,6 +133,21 @@ export function ClinicalLayout() {
                   Servicios del Paciente
                 </div>
                 <nav className="flex flex-col gap-1">
+                  <NavLink
+                    to="/my-record"
+                    end
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-2 text-xs font-medium rounded-lg transition-colors ${
+                        isActive
+                          ? "bg-[#18181b] text-[#fafafa] border-l-2 border-[#a78bfa]"
+                          : "text-[#a1a1aa] hover:bg-[#121215] hover:text-[#fafafa]"
+                      }`
+                    }
+                  >
+                    <FileBadge2 className="w-4 h-4 text-[#a78bfa]" />
+                    <span>Mi expediente</span>
+                  </NavLink>
+
                   <NavLink
                     to="/my-studies"
                     end
@@ -251,6 +268,20 @@ export function ClinicalLayout() {
                       >
                         <Users className="w-4 h-4 text-[#a78bfa]" />
                         <span>Usuarios & Roles Clínicos</span>
+                      </NavLink>
+
+                      <NavLink
+                        to="/admin/patients"
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 px-3 py-2 text-xs rounded-lg transition-colors ${
+                            isActive
+                              ? "bg-[#18181b] text-[#fafafa] border-l-2 border-[#a78bfa] font-medium"
+                              : "text-[#a1a1aa] hover:bg-[#121215] hover:text-[#fafafa]"
+                          }`
+                        }
+                      >
+                        <ClipboardList className="w-4 h-4 text-[#a78bfa]" />
+                        <span>Directorio de Pacientes</span>
                       </NavLink>
 
                       <NavLink
