@@ -314,4 +314,22 @@ describe("SessionPage Component (UI-09.6)", () => {
       expect(screen.getByText(/No hay sesión activa o el acceso ha expirado/i)).toBeInTheDocument();
     });
   });
+
+  it("integrates ProfilePhotoManager inside SessionPage for PATIENT without exposing R2 or storage jargon", async () => {
+    setupUser(["PATIENT"]);
+
+    renderSessionPage();
+
+    const img = await screen.findByRole("img", {
+      name: /Fotografía de perfil de Alejandra Larios/i,
+    });
+    expect(img).toHaveAttribute(
+      "src",
+      expect.stringContaining("https://r2-private.example.com/")
+    );
+    expect(screen.getByRole("button", { name: /Cambiar fotografía/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Eliminar fotografía/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Cloudflare/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\bR2\b/)).not.toBeInTheDocument();
+  });
 });

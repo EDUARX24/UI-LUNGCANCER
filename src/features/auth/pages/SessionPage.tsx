@@ -44,6 +44,7 @@ import {
   useSessionProfileQuery,
 } from "../hooks/useAuthQueries";
 import { resolvePrimaryRole } from "../utils/roleNavigation";
+import { ProfilePhotoManager } from "@/features/profile/components/ProfilePhotoManager";
 import type { AuthSessionItem } from "../types";
 
 type SessionConfirmAction =
@@ -351,8 +352,15 @@ export function SessionPage() {
             </div>
 
             {user ? (
-              <div className="space-y-3">
-                <div>
+              <div className="space-y-4">
+                <ProfilePhotoManager
+                  userId={user.id}
+                  firstName={user.first_name}
+                  lastName={user.last_name}
+                  email={user.email}
+                />
+
+                <div className="pt-3 border-t border-[#27272a]">
                   <p className="text-base font-bold text-[#fafafa]">
                     {user.first_name || user.last_name
                       ? `${user.first_name || ""} ${user.last_name || ""}`.trim()

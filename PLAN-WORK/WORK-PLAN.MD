@@ -522,6 +522,23 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 
 ---
 
+# ETAPA UI-11 — FOTOGRAFÍA DE PERFIL (`GET/PUT/DELETE /users/me/profile-photo`)
+
+## FASE UI-11.1 — Contratos, Servicios y Hooks de Fotografía de Perfil [ESTADO: COMPLETED]
+- [x] Contrastar contratos reales en OpenAPI de Render (`https://api-lungcancer-ai.onrender.com/openapi.json`: `ProfilePhotoDownloadResponse`, `ProfilePhotoMutationResponse`, `Body_upload_own_profile_photo_route_api_v1_users_me_profile_photo_put` y códigos `200`/`201`/`204`/`401`/`403`/`404`/`409`/`413`/`422`/`503`).
+- [x] Implementar contratos TypeScript en `src/features/profile/types/index.ts` y utilidades de validación (`JPEG`/`PNG`/`WebP`, máximo 5 MiB), cálculo de renovación y clasificación de errores en `src/features/profile/utils/profilePhoto.utils.ts`.
+- [x] Implementar servicio HTTP `profilePhotoService` (`GET`, `PUT` `multipart/form-data`, `DELETE`) reutilizando `apiClient` sin persistir URLs prefirmadas en `localStorage` ni `sessionStorage` (`src/features/profile/services/profilePhoto.service.ts`).
+- [x] Implementar hooks de TanStack Query (`profilePhotoQueryKeys`, `useProfilePhotoQuery`, `useUploadProfilePhotoMutation`, `useDeleteProfilePhotoMutation`, `useProfilePhoto`) en `src/features/profile/hooks/useProfilePhoto.ts` con renovación proactiva previa a `expires_at`, invalidación post-mutación, limpieza por cierre de sesión o cambio de cuenta y protección anti-bucles ante errores de carga de imagen (`1` reintento reactivo máximo por versión).
+- [x] Añadir handlers MSW en `tests/mocks/handlers.ts` y pruebas unitarias/integración en `tests/features/profile/{profilePhotoUtils.test.ts,profilePhotoService.test.ts,useProfilePhoto.test.tsx}` (`19` pruebas nuevas; suite completa `183/183` pruebas en `29/29` archivos, `tsc -b` y `eslint` limpios sin modificar componentes visuales ni AUTH).
+
+## FASE UI-11.2 — Componentes Visuales e Integración de Avatar de Perfil [ESTADO: COMPLETED]
+- [x] Crear `ProfileAvatar` (`src/features/profile/components/ProfileAvatar.tsx`) con estética Dark-Field Obsidian, soporte de tamaños (`sm`/`md`/`lg`/`xl`), eventos `onLoad`/`onError` y fallback a iniciales (`getInitials`).
+- [x] Crear `ProfilePhotoManager` (`src/features/profile/components/ProfilePhotoManager.tsx`) con selector de archivos (`JPEG`/`PNG`/`WebP`, máx. `5 MiB`), validación previa, estados de carga/error (`409`/`413`/`422`/`503`), botón de reintento ante fallo de imagen y confirmación `AlertDialog` para eliminación (`204`), sin exponer credenciales de R2 ni jerga de almacenamiento.
+- [x] Integrar `ProfileAvatar` en la barra superior de `src/app/layouts/ClinicalLayout.tsx` y `ProfilePhotoManager` en `src/features/auth/pages/SessionPage.tsx` para los tres roles (`ADMIN`, `RADIOLOGIST`, `PATIENT`).
+- [x] Ampliar pruebas en `tests/features/profile/ProfilePhotoManager.test.tsx`, `tests/layouts/ClinicalLayout.test.tsx` y `tests/features/auth/SessionPage.test.tsx`, verificando `eslint .`, `tsc -b && vite build` (`1769` módulos) y `vitest run` (`190/190` pruebas aprobadas en `30/30` archivos).
+
+---
+
 # CONTROL DE EJECUCIÓN
 
 Actualizar `PLAN-WORK/WORK-PLAN.MD` con los estados:

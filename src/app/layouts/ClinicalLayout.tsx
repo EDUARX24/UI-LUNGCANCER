@@ -6,7 +6,6 @@ import {
   Users,
   Terminal,
   LogOut,
-  User as UserIcon,
   ShieldCheck,
   FileText,
   Menu,
@@ -22,6 +21,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { useApiHealthQuery, useApiReadinessQuery } from "@/features/auth/hooks/useAuthQueries";
 import { resolvePrimaryRole } from "@/features/auth/utils/roleNavigation";
+import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
+import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
 
 const NAV_LINK_BASE =
   "flex items-center gap-3 px-3 py-2 text-xs rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]";
@@ -42,6 +43,10 @@ export function ClinicalLayout() {
 
   const healthQuery = useApiHealthQuery({ staleTime: 60 * 1000 });
   const readinessQuery = useApiReadinessQuery({ staleTime: 60 * 1000 });
+  const profilePhoto = useProfilePhoto({
+    userId: user?.id ?? null,
+    enabled: Boolean(user?.id),
+  });
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -350,9 +355,16 @@ export function ClinicalLayout() {
                 aria-label="Ir a perfil y sesión"
                 className="flex items-center gap-2 sm:gap-2.5 px-2 py-1 rounded-lg hover:bg-[#18181b] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
               >
-                <div className="w-8 h-8 rounded-full bg-[#a78bfa]/20 border border-[#a78bfa]/40 flex items-center justify-center text-[#a78bfa] shrink-0">
-                  <UserIcon className="w-4 h-4" />
-                </div>
+                <ProfileAvatar
+                  firstName={user?.first_name}
+                  lastName={user?.last_name}
+                  email={user?.email}
+                  photoUrl={profilePhoto.photoUrl}
+                  isLoading={profilePhoto.isLoading}
+                  onImageLoad={profilePhoto.onImageLoad}
+                  onImageError={profilePhoto.onImageError}
+                  size="sm"
+                />
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="text-xs font-medium text-[#fafafa] leading-tight truncate max-w-[140px]">
                     {displayName}

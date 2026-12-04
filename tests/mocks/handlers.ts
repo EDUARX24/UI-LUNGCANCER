@@ -220,6 +220,75 @@ export const handlers = [
     });
   }),
 
+  // User Self-Service Profile Photo (must be registered before */users/:userId)
+  http.get("*/users/me/profile-photo", ({ request }) => {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return HttpResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "No autorizado." } },
+        { status: 401 }
+      );
+    }
+
+    return HttpResponse.json({
+      data: {
+        url: "https://r2-private.example.com/profile-photos/user-1.webp?X-Amz-Signature=mock-sig-1",
+        expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+        content_type: "image/webp",
+        updated_at: "2026-12-04T12:00:00Z",
+      },
+      message: "URL prefirmada generada correctamente.",
+    });
+  }),
+
+  http.put("*/users/me/profile-photo", async ({ request }) => {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return HttpResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "No autorizado." } },
+        { status: 401 }
+      );
+    }
+
+    let sizeBytes = 2048;
+    const contentType = request.headers.get("content-type") ?? "";
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      const file = formData.get("file");
+      if (!(file instanceof File)) {
+        return HttpResponse.json(
+          { error: { code: "VALIDATION_ERROR", message: "El campo file es obligatorio." } },
+          { status: 422 }
+        );
+      }
+      sizeBytes = file.size || 2048;
+    }
+
+    return HttpResponse.json(
+      {
+        data: {
+          content_type: "image/webp",
+          size_bytes: sizeBytes,
+          updated_at: "2026-12-04T12:05:00Z",
+        },
+        message: "Fotografía de perfil actualizada correctamente.",
+      },
+      { status: 200 }
+    );
+  }),
+
+  http.delete("*/users/me/profile-photo", ({ request }) => {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return HttpResponse.json(
+        { error: { code: "UNAUTHORIZED", message: "No autorizado." } },
+        { status: 401 }
+      );
+    }
+
+    return new HttpResponse(null, { status: 204 });
+  }),
+
   // Admin Users Directory
   http.get("*/users", ({ request }) => {
     const url = new URL(request.url);

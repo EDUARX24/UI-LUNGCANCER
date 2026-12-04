@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { server } from "../mocks/server";
 import { ClinicalLayout } from "@/app/layouts/ClinicalLayout";
+import { setAuthTokens } from "@/lib/api/client";
 
 const mockUseAuth = vi.fn();
 
@@ -235,5 +236,59 @@ describe("ClinicalLayout Component (UI-09.3)", () => {
     fireEvent.click(openMenuBtn);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(sidebar).toHaveClass("-translate-x-full");
+  });
+
+  it("renders signed profile photo in topbar chip and falls back to initials on 404", async () => {
+    setAuthTokens("mock-jwt-access-token-999", "mock-csrf-token-111");
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-avatar-1",
+        email: "dr.valero@hospital.es",
+        first_name: "Antonio",
+        last_name: "Valero",
+        roles: ["ADMIN"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    const { unmount } = renderLayout("/admin", "/admin", <div>Contenido Admin</div>);
+
+    const avatarImg = await screen.findByRole("img", {
+      name: /Fotografía de perfil de Antonio Valero/i,
+    });
+    expect(avatarImg).toHaveAttribute(
+      "src",
+      expect.stringContaining("https://r2-private.example.com/")
+    );
+
+    unmount();
+
+    server.use(
+      http.get("*/users/me/profile-photo", () =>
+        HttpResponse.json({ message: "Sin foto." }, { status: 404 })
+      )
+    );
+
+    mockUseAuth.mockReturnValue({
+      user: {
+        id: "u-avatar-2",
+        email: "paciente@hospital.es",
+        first_name: "Marcos",
+        last_name: "Figueroa",
+        roles: ["PATIENT"],
+      },
+      logout: vi.fn(),
+      isAuthenticated: true,
+      isLoading: false,
+    });
+
+    renderLayout("/my-record", "/my-record", <div>Mi Expediente</div>);
+
+    await waitFor(() => {
+      expect(screen.getByText("MF")).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("img", { name: /Fotografía de perfil/i })).not.toBeInTheDocument();
   });
 });
