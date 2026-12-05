@@ -75,6 +75,12 @@ describe("ClinicalLayout Component (UI-09.3)", () => {
 
     // Must not expose other role portals
     expect(screen.queryByRole("link", { name: /Estación Radiológica/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Dashboard$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Estudios$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Evaluaciones$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /^Historial$/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Visor DICOM/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Validación IA/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Mi expediente/i })).not.toBeInTheDocument();
 
     // Removed fake/dead controls
@@ -122,7 +128,13 @@ describe("ClinicalLayout Component (UI-09.3)", () => {
     renderLayout("/radiologist", "/radiologist", <div>Estación Lista</div>);
 
     expect(screen.getAllByText(/Estación Radiológica/i).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByRole("link", { name: /Estación Radiológica/i })).toHaveAttribute("href", "/radiologist");
+    expect(screen.getByRole("link", { name: /^Dashboard$/i })).toHaveAttribute("href", "/radiologist");
+    expect(screen.getByRole("link", { name: /^Estudios$/i })).toHaveAttribute("href", "/radiologist/studies");
+    expect(screen.getByRole("link", { name: /^Evaluaciones$/i })).toHaveAttribute("href", "/radiologist/evaluations");
+    expect(screen.getByRole("link", { name: /^Historial$/i })).toHaveAttribute("href", "/radiologist/history");
+    expect(screen.getByRole("link", { name: /^Mi perfil$/i })).toHaveAttribute("href", "/session");
+    expect(screen.getByRole("link", { name: /Visor DICOM/i })).toHaveAttribute("href", "/radiologist/dicom-viewer");
+    expect(screen.getByRole("link", { name: /Validación IA/i })).toHaveAttribute("href", "/radiologist/ai-validation");
     expect(screen.getByRole("link", { name: /Sesión y Seguridad/i })).toHaveAttribute("href", "/session");
 
     // Admin and patient routes must not appear
@@ -187,7 +199,8 @@ describe("ClinicalLayout Component (UI-09.3)", () => {
     expect(screen.getByText("RADIOLOGIST")).toBeInTheDocument();
 
     // Sees both held roles, never ADMIN
-    expect(screen.getByRole("link", { name: /Estación Radiológica/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Dashboard$/i })).toHaveAttribute("href", "/radiologist");
+    expect(screen.getByRole("link", { name: /^Estudios$/i })).toHaveAttribute("href", "/radiologist/studies");
     expect(screen.getByRole("link", { name: /Mi expediente/i })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Panel Administrativo/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Directorio de Pacientes/i })).not.toBeInTheDocument();

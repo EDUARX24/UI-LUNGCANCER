@@ -539,6 +539,30 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 
 ---
 
+# ETAPA UI-RAD — PORTAL DE RADIOLOGÍA (`RADIOLOGIST`)
+
+## FASE UI-RAD-01 — Arquitectura Visual del Portal de Radiología [ESTADO: COMPLETED]
+- [x] Inspeccionar la estructura actual (`ClinicalLayout`, `RadiologistWelcomePage`, `ProtectedRoute`, `SessionPage`, `ProfileAvatar`/`ProfilePhotoManager`) evitando duplicaciones y manteniendo el tema Dark-Field Obsidian y el rol RBAC real `RADIOLOGIST` (sin inventar permisos ni alterar `ADMIN`, `PATIENT` o el módulo de fotografías).
+- [x] Definir mapa de rutas y configuración de navegación centralizada en `src/features/radiology/config/radiologyNavigation.ts` (`/radiologist`, `/radiologist/studies`, `/radiologist/evaluations`, `/radiologist/history`, `/session` como `Mi perfil`, más navegación reservada hacia `/radiologist/dicom-viewer` y `/radiologist/ai-validation`).
+- [x] Definir fixtures locales de estructura claramente etiquetados como `MOCK` en `src/features/radiology/mocks/radiologyPortalMock.ts` sin simular pacientes, identificadores de estudios TC ni salidas de inferencia U-Net.
+- [x] Implementar `RadiologyLayout` (`src/features/radiology/layouts/RadiologyLayout.tsx`) y la vista base reutilizable `RadiologySectionShellPage` (`src/features/radiology/pages/RadiologySectionShellPage.tsx`) con subnavegación responsive, breadcrumb contextual, guardas RBAC defensivas y carga diferida en `src/app/router/index.tsx`.
+- [x] Actualizar el sidebar de `ClinicalLayout.tsx` para `RADIOLOGIST` (`Dashboard`, `Estudios`, `Evaluaciones`, `Historial`, `Mi perfil` y sección reservada `Visor DICOM` / `Validación IA`) preservando el drawer móvil y el comportamiento en escritorio, e integrar accesos directos desde `RadiologistWelcomePage.tsx`.
+- [x] Validar navegación escritorio/móvil, estados 403 (`ForbiddenPage`), 404 (`/radiologist/ruta-inexistente` -> `NotFoundPage`), `tsc -b`, `eslint .`, `vite build` y suite de pruebas Vitest + MSW.
+
+## FASE UI-RAD-02 — Bandeja y Gestión Base de Estudios Tomográficos (TC) [ESTADO: PENDING]
+- [ ] Integrar consulta real de estudios TC asignados cuando el backend FastAPI publique los endpoints correspondientes.
+
+## FASE UI-RAD-03 — Evaluaciones Radiológicas e Historial Clínico [ESTADO: PENDING]
+- [ ] Implementar flujo de evaluaciones estructuradas e historial de lecturas conectado al backend.
+
+## FASE UI-RAD-04 — Integración de Visor DICOM [ESTADO: PENDING]
+- [ ] Conectar la ruta reservada `/radiologist/dicom-viewer` cuando el almacenamiento y streaming DICOM estén disponibles.
+
+## FASE UI-RAD-05 — Validación Clínica de Segmentación IA (U-Net) [ESTADO: PENDING]
+- [ ] Conectar la ruta reservada `/radiologist/ai-validation` cuando el modelo de segmentación U-Net y sus endpoints de inferencia estén publicados.
+
+---
+
 # CONTROL DE EJECUCIÓN
 
 Actualizar `PLAN-WORK/WORK-PLAN.MD` con los estados:

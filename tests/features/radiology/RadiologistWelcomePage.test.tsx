@@ -62,7 +62,7 @@ describe("RadiologistWelcomePage Portal (UI-09.5)", () => {
     expect(screen.queryByText(/Probar Renovación de Token/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Cerrar en Todos/i)).not.toBeInTheDocument();
 
-    // Future clinical modules clearly marked as unavailable
+    // Future clinical modules clearly marked as unavailable + portal section links
     expect(screen.getByText(/Estudios Tomográficos \(TC\) y DICOM/i)).toBeInTheDocument();
     expect(screen.getByText("NO DISPONIBLE")).toBeInTheDocument();
     expect(
@@ -70,6 +70,22 @@ describe("RadiologistWelcomePage Portal (UI-09.5)", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(/U-Net 3D/i)).not.toBeInTheDocument();
     expect(screen.getByText("MODELO NO HABILITADO")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ver sección Estudios/i })).toHaveAttribute(
+      "href",
+      "/radiologist/studies"
+    );
+    expect(screen.getByRole("link", { name: /Visor DICOM \(Reservado\)/i })).toHaveAttribute(
+      "href",
+      "/radiologist/dicom-viewer"
+    );
+    expect(screen.getByRole("link", { name: /Ver sección Evaluaciones/i })).toHaveAttribute(
+      "href",
+      "/radiologist/evaluations"
+    );
+    expect(screen.getByRole("link", { name: /Validación IA \(Reservado\)/i })).toHaveAttribute(
+      "href",
+      "/radiologist/ai-validation"
+    );
 
     // No simulated CT data or unauthorized links
     expect(screen.queryByText(/TC-2024-/i)).not.toBeInTheDocument();

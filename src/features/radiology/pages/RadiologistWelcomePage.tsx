@@ -24,6 +24,7 @@ import { useAuth } from "@/features/auth/context/AuthContext";
 import { useApiHealthQuery, useApiReadinessQuery } from "@/features/auth/hooks/useAuthQueries";
 import { extractApiError } from "@/lib/api/errors";
 import { getInitials } from "@/lib/formatters";
+import { RADIOLOGY_ROUTES } from "../config/radiologyNavigation";
 
 export function RadiologistWelcomePage() {
   const navigate = useNavigate();
@@ -383,6 +384,22 @@ export function RadiologistWelcomePage() {
               La consulta de estudios torácicos asignados, series DICOM y visor radiológico todavía
               no está habilitada en la API publicada. No se muestran listas ni pacientes ficticios.
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                to={RADIOLOGY_ROUTES.studies}
+                className="inline-flex items-center gap-1 font-medium text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+              >
+                <span>Ver sección Estudios</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to={RADIOLOGY_ROUTES.dicomViewer}
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#a1a1aa] hover:text-[#fafafa] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+              >
+                <span>Visor DICOM (Reservado)</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
 
           <div className="p-4 rounded-xl bg-[#09090b] border border-[#27272a] flex flex-col justify-between gap-3">
@@ -404,6 +421,22 @@ export function RadiologistWelcomePage() {
               volumétricas se encuentran pendientes de despliegue en el backend. No se simulan
               hallazgos ni métricas clínicas.
             </p>
+            <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                to={RADIOLOGY_ROUTES.evaluations}
+                className="inline-flex items-center gap-1 font-medium text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+              >
+                <span>Ver sección Evaluaciones</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+              <Link
+                to={RADIOLOGY_ROUTES.aiValidation}
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#a1a1aa] hover:text-[#fafafa] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+              >
+                <span>Validación IA (Reservado)</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -14,7 +14,6 @@ import {
   History,
   ClipboardList,
   FileBadge2,
-  Stethoscope,
   Database,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,6 +22,10 @@ import { useApiHealthQuery, useApiReadinessQuery } from "@/features/auth/hooks/u
 import { resolvePrimaryRole } from "@/features/auth/utils/roleNavigation";
 import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
+import {
+  RADIOLOGY_PRIMARY_NAV_ITEMS,
+  RADIOLOGY_RESERVED_NAV_ITEMS,
+} from "@/features/radiology/config/radiologyNavigation";
 
 const NAV_LINK_BASE =
   "flex items-center gap-3 px-3 py-2 text-xs rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]";
@@ -202,16 +205,55 @@ export function ClinicalLayout() {
             )}
 
             {hasRadiologistRole && (
-              <div>
-                <div className="px-3 pb-2 text-[10px] font-mono uppercase tracking-wider text-[#8b8b94]">
-                  Radiología
+              <div className="flex flex-col gap-4">
+                <div>
+                  <div className="px-3 pb-2 text-[10px] font-mono uppercase tracking-wider text-[#8b8b94]">
+                    Radiología
+                  </div>
+                  <nav aria-label="Navegación radiológica" className="flex flex-col gap-1">
+                    {RADIOLOGY_PRIMARY_NAV_ITEMS.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink
+                          key={item.id}
+                          to={item.to}
+                          end={item.end}
+                          className={navLinkClassName}
+                        >
+                          <Icon
+                            className={`w-4 h-4 shrink-0 ${
+                              item.id === "profile" ? "text-[#34d399]" : "text-[#a78bfa]"
+                            }`}
+                          />
+                          <span>{item.label}</span>
+                        </NavLink>
+                      );
+                    })}
+                  </nav>
                 </div>
-                <nav aria-label="Navegación radiológica" className="flex flex-col gap-1">
-                  <NavLink to="/radiologist" end className={navLinkClassName}>
-                    <Stethoscope className="w-4 h-4 text-[#a78bfa]" />
-                    <span>Estación Radiológica</span>
-                  </NavLink>
-                </nav>
+
+                <div>
+                  <div className="px-3 pb-2 text-[10px] font-mono uppercase tracking-wider text-[#8b8b94]">
+                    Diagnóstico (Reservado)
+                  </div>
+                  <nav
+                    aria-label="Navegación reservada de radiología"
+                    className="flex flex-col gap-1"
+                  >
+                    {RADIOLOGY_RESERVED_NAV_ITEMS.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <NavLink key={item.id} to={item.to} className={navLinkClassName}>
+                          <Icon className="w-4 h-4 shrink-0 text-[#8b8b94]" />
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-mono uppercase bg-[#18181b] text-[#8b8b94] border border-[#27272a] shrink-0">
+                            {item.statusTag}
+                          </span>
+                        </NavLink>
+                      );
+                    })}
+                  </nav>
+                </div>
               </div>
             )}
 

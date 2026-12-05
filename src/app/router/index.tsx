@@ -6,11 +6,12 @@ import { ClinicalLayout } from "@/app/layouts/ClinicalLayout";
 import { RouteSuspense } from "@/components/shared/RouteSuspenseFallback";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
 import { PublicOnlyRoute } from "@/features/auth/components/PublicOnlyRoute";
+import type { RadiologyReservedSectionId } from "@/features/radiology/config/radiologyNavigation";
 import { RootRedirect } from "./RootRedirect";
 
-function lazyPage<TModule>(
+function lazyPage<TModule, TProps extends object = Record<string, never>>(
   loader: () => Promise<TModule>,
-  selector: (module: TModule) => ComponentType
+  selector: (module: TModule) => ComponentType<TProps>
 ) {
   return lazy(() =>
     loader().then((module) => ({
@@ -94,9 +95,20 @@ const PatientStudiesPage = lazyPage(
 );
 
 // RADIOLOGIST portal pages
+const RadiologyLayout = lazyPage(
+  () => import("@/features/radiology/layouts/RadiologyLayout"),
+  (m) => m.RadiologyLayout
+);
 const RadiologistWelcomePage = lazyPage(
   () => import("@/features/radiology/pages/RadiologistWelcomePage"),
   (m) => m.RadiologistWelcomePage
+);
+const RadiologySectionShellPage = lazyPage<
+  typeof import("@/features/radiology/pages/RadiologySectionShellPage"),
+  { sectionId: RadiologyReservedSectionId }
+>(
+  () => import("@/features/radiology/pages/RadiologySectionShellPage"),
+  (m) => m.RadiologySectionShellPage
 );
 
 export const router = createBrowserRouter([
@@ -125,11 +137,61 @@ export const router = createBrowserRouter([
             path: "radiologist",
             element: (
               <ProtectedRoute requiredRoles={["RADIOLOGIST"]}>
-                <RouteSuspense label="Cargando estación radiológica...">
-                  <RadiologistWelcomePage />
+                <RouteSuspense label="Cargando portal de radiología...">
+                  <RadiologyLayout />
                 </RouteSuspense>
               </ProtectedRoute>
             ),
+            children: [
+              {
+                index: true,
+                element: (
+                  <RouteSuspense label="Cargando estación radiológica...">
+                    <RadiologistWelcomePage />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "studies",
+                element: (
+                  <RouteSuspense label="Cargando sección de estudios...">
+                    <RadiologySectionShellPage sectionId="studies" />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "evaluations",
+                element: (
+                  <RouteSuspense label="Cargando sección de evaluaciones...">
+                    <RadiologySectionShellPage sectionId="evaluations" />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "history",
+                element: (
+                  <RouteSuspense label="Cargando historial radiológico...">
+                    <RadiologySectionShellPage sectionId="history" />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "dicom-viewer",
+                element: (
+                  <RouteSuspense label="Cargando reserva de visor DICOM...">
+                    <RadiologySectionShellPage sectionId="dicom-viewer" />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "ai-validation",
+                element: (
+                  <RouteSuspense label="Cargando reserva de validación IA...">
+                    <RadiologySectionShellPage sectionId="ai-validation" />
+                  </RouteSuspense>
+                ),
+              },
+            ],
           },
           {
             path: "admin/users",
