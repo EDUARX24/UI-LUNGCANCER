@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryKey,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { profilePhotoService } from "../services/profilePhoto.service";
 import type {
@@ -15,10 +21,14 @@ import {
   isProfilePhotoNearExpiry,
 } from "../utils/profilePhoto.utils";
 
+export type ProfilePhotoEntityKind = "user" | "patient";
+
 export const profilePhotoQueryKeys = {
   all: ["profile", "photo"] as const,
   byUser: (userId: string | null) =>
     [...profilePhotoQueryKeys.all, userId ?? "anonymous"] as const,
+  byTarget: (kind: ProfilePhotoEntityKind, id: string | null) =>
+    [...profilePhotoQueryKeys.all, kind, id ?? "anonymous"] as const,
 };
 
 export interface UseProfilePhotoOptions {
@@ -31,8 +41,16 @@ export interface UseProfilePhotoMutationOptions {
   userId?: string | null;
 }
 
+export interface UseEntityProfilePhotoOptions {
+  kind: ProfilePhotoEntityKind;
+  id: string | null | undefined;
+  hasProfilePhoto?: boolean;
+  enabled?: boolean;
+  pauseProactiveRenewal?: boolean;
+}
+
 interface ImageRecoveryState {
-  userId: string | null;
+  identityKey: string | null;
   photoVersion: string | null;
   attempts: number;
   failedUrl: string | null;
@@ -40,7 +58,7 @@ interface ImageRecoveryState {
 }
 
 const INITIAL_IMAGE_RECOVERY_STATE: ImageRecoveryState = {
-  userId: null,
+  identityKey: null,
   photoVersion: null,
   attempts: 0,
   failedUrl: null,
@@ -69,6 +87,174 @@ function useResolvedProfileUserId(explicitUserId?: string | null): {
   };
 }
 
+function usePresignedPhotoQuery(options: {
+  queryKey: QueryKey;
+  queryFn: () => Promise<ProfilePhotoDownloadData | null>;
+  enabled: boolean;
+  pauseProactiveRenewal?: boolean;
+}) {
+  const { queryKey, queryFn, enabled, pauseProactiveRenewal } = options;
+  const pauseRenewalRef = useRef(Boolean(pauseProactiveRenewal));
+  pauseRenewalRef.current = Boolean(pauseProactiveRenewal);
+
+  return useQuery<ProfilePhotoDownloadData | null>({
+    queryKey,
+    queryFn,
+    enabled,
+    retry: false,
+    staleTime: (query) =>
+      computeProfilePhotoStaleTimeMs(query.state.data, query.state.dataUpdatedAt),
+    refetchInterval: (query) => {
+      if (!enabled || pauseRenewalRef.current) return false;
+      if (query.state.status === "error") return false;
+      return computeProfilePhotoRefreshDelayMs(query.state.data);
+    },
+    refetchOnWindowFocus: (query) => {
+      if (!enabled || pauseRenewalRef.current) return false;
+      if (query.state.status === "error") return false;
+      if (!query.state.data) return false;
+      return isProfilePhotoNearExpiry(query.state.data);
+    },
+  });
+}
+
+function useBoundedImageRecovery(options: {
+  identityKey: string | null;
+  isEnabled: boolean;
+  query: UseQueryResult<ProfilePhotoDownloadData | null>;
+}) {
+  const { identityKey, isEnabled, query } = options;
+  const [recoveryState, setRecoveryState] = useState<ImageRecoveryState>(
+    INITIAL_IMAGE_RECOVERY_STATE
+  );
+  const isRecoveringRef = useRef(false);
+
+  const currentPhoto = isEnabled ? (query.data ?? null) : null;
+  const currentVersion = resolvePhotoVersion(currentPhoto);
+
+  // Reset error recovery when identity changes, photo is cleared, or a new version arrives
+  useEffect(() => {
+    setRecoveryState((prev) => {
+      if (!isEnabled || !currentVersion) {
+        return prev.photoVersion === null &&
+          prev.identityKey === null &&
+          !prev.exhausted &&
+          prev.attempts === 0
+          ? prev
+          : INITIAL_IMAGE_RECOVERY_STATE;
+      }
+      if (
+        prev.identityKey !== identityKey ||
+        (prev.photoVersion && prev.photoVersion !== currentVersion)
+      ) {
+        return {
+          ...INITIAL_IMAGE_RECOVERY_STATE,
+          identityKey,
+        };
+      }
+      return prev;
+    });
+  }, [isEnabled, identityKey, currentVersion]);
+
+  const hasImageError =
+    Boolean(currentPhoto?.url) &&
+    recoveryState.exhausted &&
+    recoveryState.identityKey === identityKey &&
+    recoveryState.photoVersion === currentVersion;
+
+  const photoUrl = !isEnabled || hasImageError ? null : (currentPhoto?.url ?? null);
+
+  const onImageLoad = useCallback(() => {
+    isRecoveringRef.current = false;
+    setRecoveryState((prev) =>
+      prev.attempts === 0 && !prev.exhausted
+        ? prev
+        : { ...INITIAL_IMAGE_RECOVERY_STATE, identityKey }
+    );
+  }, [identityKey]);
+
+  const onImageError = useCallback(async () => {
+    if (!isEnabled || !currentPhoto?.url || isRecoveringRef.current) {
+      return;
+    }
+
+    const version = resolvePhotoVersion(currentPhoto);
+
+    // Never retry once recovery attempts for this photo version are exhausted
+    if (
+      recoveryState.identityKey === identityKey &&
+      recoveryState.photoVersion === version &&
+      (recoveryState.exhausted ||
+        recoveryState.attempts >= PROFILE_PHOTO_MAX_IMAGE_RECOVERY_ATTEMPTS)
+    ) {
+      if (!recoveryState.exhausted) {
+        setRecoveryState((prev) => ({ ...prev, exhausted: true }));
+      }
+      return;
+    }
+
+    const failedUrl = currentPhoto.url;
+    isRecoveringRef.current = true;
+    setRecoveryState({
+      identityKey,
+      photoVersion: version,
+      attempts: 1,
+      failedUrl,
+      exhausted: false,
+    });
+
+    try {
+      const result = await query.refetch();
+      const nextUrl = result.data?.url ?? null;
+
+      // If refresh failed, photo no longer exists, or returned the exact same broken URL -> stop immediately
+      if (result.isError || !nextUrl || nextUrl === failedUrl) {
+        setRecoveryState({
+          identityKey,
+          photoVersion: version,
+          attempts: 1,
+          failedUrl,
+          exhausted: true,
+        });
+      }
+    } catch {
+      setRecoveryState({
+        identityKey,
+        photoVersion: version,
+        attempts: 1,
+        failedUrl,
+        exhausted: true,
+      });
+    } finally {
+      isRecoveringRef.current = false;
+    }
+  }, [isEnabled, identityKey, currentPhoto, recoveryState, query]);
+
+  const resetRecovery = useCallback(() => {
+    isRecoveringRef.current = false;
+    setRecoveryState(INITIAL_IMAGE_RECOVERY_STATE);
+  }, []);
+
+  const queryError: ProfilePhotoError | null = useMemo(
+    () =>
+      query.isError
+        ? classifyProfilePhotoError(query.error, "No se pudo obtener la fotografía de perfil.")
+        : null,
+    [query.isError, query.error]
+  );
+
+  return {
+    currentPhoto,
+    photoUrl,
+    hasImageError,
+    isExhausted: recoveryState.exhausted,
+    onImageLoad,
+    onImageError,
+    resetRecovery,
+    queryError,
+  };
+}
+
 /**
  * Low-level React Query hook for fetching the current user's presigned profile photo URL.
  * Proactively schedules background renewal before `expires_at` and refreshes on focus only if near expiry.
@@ -77,9 +263,6 @@ export function useProfilePhotoQuery(options?: UseProfilePhotoOptions) {
   const queryClient = useQueryClient();
   const { userId, isAuthActive } = useResolvedProfileUserId(options?.userId);
   const isEnabled = (options?.enabled ?? true) && isAuthActive && Boolean(userId);
-  const pauseRenewalRef = useRef(Boolean(options?.pauseProactiveRenewal));
-  pauseRenewalRef.current = Boolean(options?.pauseProactiveRenewal);
-
   const previousUserIdRef = useRef<string | null>(userId);
 
   useEffect(() => {
@@ -98,24 +281,11 @@ export function useProfilePhotoQuery(options?: UseProfilePhotoOptions) {
     }
   }, [userId, queryClient]);
 
-  return useQuery<ProfilePhotoDownloadData | null>({
+  return usePresignedPhotoQuery({
     queryKey: profilePhotoQueryKeys.byUser(userId),
     queryFn: () => profilePhotoService.getProfilePhoto(),
     enabled: isEnabled,
-    retry: false,
-    staleTime: (query) =>
-      computeProfilePhotoStaleTimeMs(query.state.data, query.state.dataUpdatedAt),
-    refetchInterval: (query) => {
-      if (!isEnabled || pauseRenewalRef.current) return false;
-      if (query.state.status === "error") return false;
-      return computeProfilePhotoRefreshDelayMs(query.state.data);
-    },
-    refetchOnWindowFocus: (query) => {
-      if (!isEnabled || pauseRenewalRef.current) return false;
-      if (query.state.status === "error") return false;
-      if (!query.state.data) return false;
-      return isProfilePhotoNearExpiry(query.state.data);
-    },
+    pauseProactiveRenewal: options?.pauseProactiveRenewal,
   });
 }
 
@@ -131,14 +301,28 @@ export function useUploadProfilePhotoMutation(options?: UseProfilePhotoMutationO
     mutationFn: (file) => profilePhotoService.uploadProfilePhoto(file),
     onSuccess: async () => {
       if (userId) {
-        await queryClient.invalidateQueries({
-          queryKey: profilePhotoQueryKeys.byUser(userId),
-        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: profilePhotoQueryKeys.byUser(userId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: profilePhotoQueryKeys.byTarget("user", userId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...profilePhotoQueryKeys.all, "patient"],
+          }),
+          queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+          queryClient.invalidateQueries({ queryKey: ["patients"] }),
+        ]);
         return;
       }
-      await queryClient.invalidateQueries({
-        queryKey: profilePhotoQueryKeys.all,
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: profilePhotoQueryKeys.all,
+        }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+        queryClient.invalidateQueries({ queryKey: ["patients"] }),
+      ]);
     },
   });
 }
@@ -156,15 +340,30 @@ export function useDeleteProfilePhotoMutation(options?: UseProfilePhotoMutationO
     onSuccess: async () => {
       if (userId) {
         queryClient.setQueryData(profilePhotoQueryKeys.byUser(userId), null);
-        await queryClient.invalidateQueries({
-          queryKey: profilePhotoQueryKeys.byUser(userId),
-        });
+        queryClient.setQueryData(profilePhotoQueryKeys.byTarget("user", userId), null);
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: profilePhotoQueryKeys.byUser(userId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: profilePhotoQueryKeys.byTarget("user", userId),
+          }),
+          queryClient.invalidateQueries({
+            queryKey: [...profilePhotoQueryKeys.all, "patient"],
+          }),
+          queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+          queryClient.invalidateQueries({ queryKey: ["patients"] }),
+        ]);
         return;
       }
       queryClient.setQueriesData({ queryKey: profilePhotoQueryKeys.all }, null);
-      await queryClient.invalidateQueries({
-        queryKey: profilePhotoQueryKeys.all,
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: profilePhotoQueryKeys.all,
+        }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] }),
+        queryClient.invalidateQueries({ queryKey: ["patients"] }),
+      ]);
     },
   });
 }
@@ -176,148 +375,50 @@ export function useDeleteProfilePhotoMutation(options?: UseProfilePhotoMutationO
 export function useProfilePhoto(options?: UseProfilePhotoOptions) {
   const { userId, isAuthActive } = useResolvedProfileUserId(options?.userId);
   const isEnabled = (options?.enabled ?? true) && isAuthActive && Boolean(userId);
-
-  const [recoveryState, setRecoveryState] = useState<ImageRecoveryState>(
-    INITIAL_IMAGE_RECOVERY_STATE
-  );
-  const isRecoveringRef = useRef(false);
+  const [pauseForRecovery, setPauseForRecovery] = useState(false);
 
   const query = useProfilePhotoQuery({
     enabled: options?.enabled,
     userId: options?.userId,
-    pauseProactiveRenewal: recoveryState.exhausted || options?.pauseProactiveRenewal,
+    pauseProactiveRenewal: pauseForRecovery || options?.pauseProactiveRenewal,
   });
+
+  const recovery = useBoundedImageRecovery({
+    identityKey: userId,
+    isEnabled,
+    query,
+  });
+
+  useEffect(() => {
+    setPauseForRecovery(recovery.isExhausted);
+  }, [recovery.isExhausted]);
 
   const uploadMutation = useUploadProfilePhotoMutation({ userId: options?.userId });
   const deleteMutation = useDeleteProfilePhotoMutation({ userId: options?.userId });
 
-  const currentPhoto = isEnabled ? (query.data ?? null) : null;
-  const currentVersion = resolvePhotoVersion(currentPhoto);
-
-  // Reset error recovery when user logs out, switches account, removes photo, or uploads a new version
-  useEffect(() => {
-    setRecoveryState((prev) => {
-      if (!isEnabled || !currentVersion) {
-        return prev.photoVersion === null && prev.userId === null && !prev.exhausted && prev.attempts === 0
-          ? prev
-          : INITIAL_IMAGE_RECOVERY_STATE;
-      }
-      if (prev.userId !== userId || (prev.photoVersion && prev.photoVersion !== currentVersion)) {
-        return {
-          ...INITIAL_IMAGE_RECOVERY_STATE,
-          userId,
-        };
-      }
-      return prev;
-    });
-  }, [isEnabled, userId, currentVersion]);
-
-  const hasImageError =
-    Boolean(currentPhoto?.url) &&
-    recoveryState.exhausted &&
-    recoveryState.userId === userId &&
-    recoveryState.photoVersion === currentVersion;
-
-  const photoUrl = !isEnabled || hasImageError ? null : (currentPhoto?.url ?? null);
-
-  const onImageLoad = useCallback(() => {
-    isRecoveringRef.current = false;
-    setRecoveryState((prev) =>
-      prev.attempts === 0 && !prev.exhausted
-        ? prev
-        : { ...INITIAL_IMAGE_RECOVERY_STATE, userId }
-    );
-  }, [userId]);
-
-  const onImageError = useCallback(async () => {
-    if (!isEnabled || !currentPhoto?.url || isRecoveringRef.current) {
-      return;
-    }
-
-    const version = resolvePhotoVersion(currentPhoto);
-
-    // Never retry once recovery attempts for this photo version are exhausted
-    if (
-      recoveryState.userId === userId &&
-      recoveryState.photoVersion === version &&
-      (recoveryState.exhausted ||
-        recoveryState.attempts >= PROFILE_PHOTO_MAX_IMAGE_RECOVERY_ATTEMPTS)
-    ) {
-      if (!recoveryState.exhausted) {
-        setRecoveryState((prev) => ({ ...prev, exhausted: true }));
-      }
-      return;
-    }
-
-    const failedUrl = currentPhoto.url;
-    isRecoveringRef.current = true;
-    setRecoveryState({
-      userId,
-      photoVersion: version,
-      attempts: 1,
-      failedUrl,
-      exhausted: false,
-    });
-
-    try {
-      const result = await query.refetch();
-      const nextUrl = result.data?.url ?? null;
-
-      // If refresh failed, photo no longer exists, or returned the exact same broken URL -> stop immediately
-      if (result.isError || !nextUrl || nextUrl === failedUrl) {
-        setRecoveryState({
-          userId,
-          photoVersion: version,
-          attempts: 1,
-          failedUrl,
-          exhausted: true,
-        });
-      }
-    } catch {
-      setRecoveryState({
-        userId,
-        photoVersion: version,
-        attempts: 1,
-        failedUrl,
-        exhausted: true,
-      });
-    } finally {
-      isRecoveringRef.current = false;
-    }
-  }, [isEnabled, userId, currentPhoto, recoveryState, query]);
-
   const refreshPhoto = useCallback(async () => {
     if (!isEnabled) return;
-    isRecoveringRef.current = false;
-    setRecoveryState(INITIAL_IMAGE_RECOVERY_STATE);
+    recovery.resetRecovery();
     await query.refetch();
-  }, [isEnabled, query]);
+  }, [isEnabled, recovery, query]);
 
   const uploadPhoto = useCallback(
     async (file: File | Blob): Promise<ProfilePhotoMutationData> => {
-      setRecoveryState(INITIAL_IMAGE_RECOVERY_STATE);
+      recovery.resetRecovery();
       return uploadMutation.mutateAsync(file);
     },
-    [uploadMutation]
+    [recovery, uploadMutation]
   );
 
   const deletePhoto = useCallback(async (): Promise<void> => {
-    setRecoveryState(INITIAL_IMAGE_RECOVERY_STATE);
+    recovery.resetRecovery();
     await deleteMutation.mutateAsync();
-  }, [deleteMutation]);
+  }, [recovery, deleteMutation]);
 
   const resetMutationErrors = useCallback(() => {
     uploadMutation.reset();
     deleteMutation.reset();
   }, [uploadMutation, deleteMutation]);
-
-  const queryError: ProfilePhotoError | null = useMemo(
-    () =>
-      query.isError
-        ? classifyProfilePhotoError(query.error, "No se pudo obtener la fotografía de perfil.")
-        : null,
-    [query.isError, query.error]
-  );
 
   const uploadError: ProfilePhotoError | null = useMemo(
     () =>
@@ -336,15 +437,15 @@ export function useProfilePhoto(options?: UseProfilePhotoOptions) {
   );
 
   return {
-    photo: currentPhoto,
-    photoUrl,
-    hasPhoto: Boolean(photoUrl),
+    photo: recovery.currentPhoto,
+    photoUrl: recovery.photoUrl,
+    hasPhoto: Boolean(recovery.photoUrl),
     isLoading: isEnabled ? query.isLoading : false,
     isFetching: isEnabled ? query.isFetching : false,
     isError: isEnabled ? query.isError : false,
-    error: isEnabled ? queryError : null,
+    error: isEnabled ? recovery.queryError : null,
     rawError: isEnabled ? query.error : null,
-    hasImageError,
+    hasImageError: recovery.hasImageError,
     isUploading: uploadMutation.isPending,
     isDeleting: deleteMutation.isPending,
     isMutating: uploadMutation.isPending || deleteMutation.isPending,
@@ -353,8 +454,58 @@ export function useProfilePhoto(options?: UseProfilePhotoOptions) {
     uploadPhoto,
     deletePhoto,
     refreshPhoto,
-    onImageLoad,
-    onImageError,
+    onImageLoad: recovery.onImageLoad,
+    onImageError: recovery.onImageError,
     resetMutationErrors,
+  };
+}
+
+/**
+ * Read-only profile photo hook for viewing another user or patient dossier avatar.
+ * Only executes GET /users/{id}/profile-photo or GET /patients/{id}/profile-photo
+ * when `hasProfilePhoto === true`, preventing unnecessary 404 calls in directory tables.
+ */
+export function useEntityProfilePhoto(options: UseEntityProfilePhotoOptions) {
+  const { isAuthenticated } = useAuth();
+  const normalizedId = options.id?.trim() || null;
+  const isEnabled =
+    (options.enabled ?? true) &&
+    isAuthenticated &&
+    Boolean(normalizedId) &&
+    options.hasProfilePhoto === true;
+
+  const [pauseForRecovery, setPauseForRecovery] = useState(false);
+
+  const query = usePresignedPhotoQuery({
+    queryKey: profilePhotoQueryKeys.byTarget(options.kind, normalizedId),
+    queryFn: () =>
+      options.kind === "user"
+        ? profilePhotoService.getUserProfilePhoto(normalizedId as string)
+        : profilePhotoService.getPatientProfilePhoto(normalizedId as string),
+    enabled: isEnabled,
+    pauseProactiveRenewal: pauseForRecovery || options.pauseProactiveRenewal,
+  });
+
+  const recovery = useBoundedImageRecovery({
+    identityKey: normalizedId ? `${options.kind}:${normalizedId}` : null,
+    isEnabled,
+    query,
+  });
+
+  useEffect(() => {
+    setPauseForRecovery(recovery.isExhausted);
+  }, [recovery.isExhausted]);
+
+  return {
+    photo: recovery.currentPhoto,
+    photoUrl: recovery.photoUrl,
+    hasPhoto: Boolean(recovery.photoUrl),
+    isLoading: isEnabled ? query.isLoading : false,
+    isFetching: isEnabled ? query.isFetching : false,
+    isError: isEnabled ? query.isError : false,
+    error: isEnabled ? recovery.queryError : null,
+    hasImageError: recovery.hasImageError,
+    onImageLoad: recovery.onImageLoad,
+    onImageError: recovery.onImageError,
   };
 }

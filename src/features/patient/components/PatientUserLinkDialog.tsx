@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { useAdminUsersListQuery } from "@/features/admin/hooks/useAdmin";
 import type { AdminUserItem } from "@/features/admin/types";
+import { EntityProfileAvatar } from "@/features/profile/components/EntityProfileAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -279,26 +280,38 @@ export function PatientUserLinkDialog({
                               : "hover:bg-[#121215]"
                           } disabled:opacity-50 disabled:cursor-not-allowed`}
                         >
-                          <div className="flex flex-col gap-0.5 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-semibold text-[#fafafa] truncate">
-                                {displayName || candidate.email}
-                              </span>
-                              <Badge
-                                variant={eligible ? "success" : "secondary"}
-                                className="text-[10px] font-mono px-2 py-0"
-                              >
-                                {candidate.status}
-                              </Badge>
-                              {!candidate.roles.includes("PATIENT") && (
-                                <Badge variant="destructive" className="text-[10px] font-mono px-2 py-0">
-                                  Sin rol PATIENT
+                          <div className="flex items-center gap-3 min-w-0">
+                            <EntityProfileAvatar
+                              kind="user"
+                              entityId={candidate.id}
+                              hasProfilePhoto={candidate.has_profile_photo}
+                              firstName={candidate.first_name}
+                              lastName={candidate.last_name}
+                              email={candidate.email}
+                              size="sm"
+                              fallbackClassName="bg-[#18181b] text-[#fafafa] border-[#27272a]"
+                            />
+                            <div className="flex flex-col gap-0.5 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-semibold text-[#fafafa] truncate">
+                                  {displayName || candidate.email}
+                                </span>
+                                <Badge
+                                  variant={eligible ? "success" : "secondary"}
+                                  className="text-[10px] font-mono px-2 py-0"
+                                >
+                                  {candidate.status}
                                 </Badge>
-                              )}
+                                {!candidate.roles.includes("PATIENT") && (
+                                  <Badge variant="destructive" className="text-[10px] font-mono px-2 py-0">
+                                    Sin rol PATIENT
+                                  </Badge>
+                                )}
+                              </div>
+                              <span className="text-[11px] font-mono text-[#a1a1aa] truncate">
+                                {candidate.email}
+                              </span>
                             </div>
-                            <span className="text-[11px] font-mono text-[#a1a1aa] truncate">
-                              {candidate.email}
-                            </span>
                           </div>
 
                           <div className="shrink-0">

@@ -38,7 +38,8 @@ import {
   type UserUpdateFormData,
 } from "../schemas/admin.schemas";
 import type { UpdatableUserStatus } from "../types";
-import { formatDateTime, getInitials } from "@/lib/formatters";
+import { formatDateTime } from "@/lib/formatters";
+import { EntityProfileAvatar } from "@/features/profile/components/EntityProfileAvatar";
 import { UserStatusBadge } from "../components/UserStatusBadge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -514,9 +515,16 @@ export function UserDetailPage() {
         <div className="relative flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5 min-w-0 w-full">
             <div className="relative shrink-0">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#18181b] border border-[#27272a] flex items-center justify-center text-[#a78bfa] font-bold text-xl sm:text-2xl shadow-inner font-mono">
-                {getInitials(user.first_name, user.last_name, user.email)}
-              </div>
+              <EntityProfileAvatar
+                kind="user"
+                entityId={user.id}
+                hasProfilePhoto={user.has_profile_photo}
+                firstName={user.first_name}
+                lastName={user.last_name}
+                email={user.email}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl text-xl sm:text-2xl font-bold shadow-inner font-mono"
+                fallbackClassName="bg-[#18181b] border-[#27272a] text-[#a78bfa]"
+              />
               <div
                 className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#121215] flex items-center justify-center border border-[#27272a]"
                 title={`Estado: ${user.status}`}

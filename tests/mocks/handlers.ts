@@ -289,6 +289,30 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
+  http.get("*/users/:userId/profile-photo", ({ params }) => {
+    return HttpResponse.json({
+      data: {
+        url: `https://r2-private.example.com/profile-photos/user-${params.userId}.webp?X-Amz-Signature=mock-user`,
+        expires_at: new Date(Date.now() + 90 * 1000).toISOString(),
+        content_type: "image/webp",
+        updated_at: "2026-12-05T12:00:00Z",
+      },
+      message: "Foto de perfil obtenida correctamente.",
+    });
+  }),
+
+  http.get("*/patients/:patientId/profile-photo", ({ params }) => {
+    return HttpResponse.json({
+      data: {
+        url: `https://r2-private.example.com/profile-photos/patient-${params.patientId}.webp?X-Amz-Signature=mock-patient`,
+        expires_at: new Date(Date.now() + 90 * 1000).toISOString(),
+        content_type: "image/webp",
+        updated_at: "2026-12-05T12:00:00Z",
+      },
+      message: "Foto de perfil obtenida correctamente.",
+    });
+  }),
+
   // Admin Users Directory
   http.get("*/users", ({ request }) => {
     const url = new URL(request.url);
@@ -310,6 +334,7 @@ export const handlers = [
         created_at: "2026-11-18T10:00:00Z",
         updated_at: "2026-11-25T12:00:00Z",
         roles: ["RADIOLOGIST"],
+        has_profile_photo: false,
       },
       {
         id: "22222222-2222-2222-2222-222222222222",
@@ -322,6 +347,7 @@ export const handlers = [
         created_at: "2026-11-17T10:00:00Z",
         updated_at: "2026-11-24T15:00:00Z",
         roles: ["PATIENT"],
+        has_profile_photo: false,
       },
     ];
 
@@ -357,6 +383,7 @@ export const handlers = [
       created_at: "2026-11-18T10:00:00Z",
       updated_at: "2026-11-25T12:00:00Z",
       roles: ["RADIOLOGIST"],
+      has_profile_photo: false,
     });
   }),
 

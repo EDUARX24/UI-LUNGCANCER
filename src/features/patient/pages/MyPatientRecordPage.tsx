@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { extractApiError } from "@/lib/api/errors";
-import { formatDateTime, formatIsoDate, getInitials } from "@/lib/formatters";
+import { formatDateTime, formatIsoDate } from "@/lib/formatters";
+import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
+import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,10 @@ export function MyPatientRecordPage() {
   const isPatient = Boolean(user?.roles?.includes("PATIENT"));
 
   const myPatientQuery = useMyPatientQuery({ enabled: isPatient });
+  const ownProfilePhoto = useProfilePhoto({
+    userId: user?.id ?? null,
+    enabled: Boolean(isPatient && user?.id && myPatientQuery.data?.has_profile_photo === true),
+  });
 
   if (!isPatient) {
     return (
@@ -238,9 +244,16 @@ export function MyPatientRecordPage() {
       <Card className="bg-[#121215] border-[#27272a] shadow-sm">
         <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-14 h-14 rounded-2xl bg-[#18181b] border border-[#27272a] flex items-center justify-center text-[#a78bfa] font-bold text-lg font-mono shrink-0">
-              {getInitials(patient.first_name, patient.last_name)}
-            </div>
+            <ProfileAvatar
+              firstName={patient.first_name}
+              lastName={patient.last_name}
+              photoUrl={ownProfilePhoto.photoUrl}
+              isLoading={ownProfilePhoto.isLoading}
+              onImageLoad={ownProfilePhoto.onImageLoad}
+              onImageError={ownProfilePhoto.onImageError}
+              className="w-14 h-14 rounded-2xl text-lg font-bold font-mono"
+              fallbackClassName="bg-[#18181b] border-[#27272a] text-[#a78bfa]"
+            />
             <div className="flex flex-col gap-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className="text-lg font-bold tracking-tight text-[#fafafa] truncate">

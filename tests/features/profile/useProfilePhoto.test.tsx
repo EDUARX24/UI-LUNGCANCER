@@ -168,6 +168,12 @@ describe("useProfilePhoto (React Query, Renewal, Loop Protection & Session Clean
     expect(invalidateSpy).toHaveBeenCalledWith({
       queryKey: profilePhotoQueryKeys.byUser("user-rad-1"),
     });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["admin", "users"],
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: ["patients"],
+    });
 
     await waitFor(() => {
       expect(result.current.photoUrl).toContain("rad-1-v1.webp");
@@ -181,6 +187,9 @@ describe("useProfilePhoto (React Query, Renewal, Loop Protection & Session Clean
     await waitFor(() => {
       expect(result.current.photoUrl).toBeNull();
       expect(result.current.hasPhoto).toBe(false);
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({
+      queryKey: profilePhotoQueryKeys.byTarget("user", "user-rad-1"),
     });
   });
 

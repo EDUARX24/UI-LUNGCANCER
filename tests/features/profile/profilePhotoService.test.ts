@@ -145,4 +145,24 @@ describe("profilePhotoService (HTTP + MSW)", () => {
   it("deletes profile photo via DELETE /users/me/profile-photo (204)", async () => {
     await expect(profilePhotoService.deleteProfilePhoto()).resolves.toBeUndefined();
   });
+
+  it("fetches presigned URL via GET /users/{user_id}/profile-photo and GET /patients/{patient_id}/profile-photo, returning null on 404", async () => {
+    const userPhoto = await profilePhotoService.getUserProfilePhoto("user-123");
+    expect(userPhoto?.url).toContain("user-user-123.webp");
+
+    const patientPhoto = await profilePhotoService.getPatientProfilePhoto("pat-456");
+    expect(patientPhoto?.url).toContain("patient-pat-456.webp");
+
+    server.use(
+      http.get("*/users/:userId/profile-photo", () =>
+        HttpResponse.json({ message: "Sin foto." }, { status: 404 })
+      ),
+      http.get("*/patients/:patientId/profile-photo", () =>
+        HttpResponse.json({ message: "Sin foto." }, { status: 404 })
+      )
+    );
+
+    await expect(profilePhotoService.getUserProfilePhoto("user-123")).resolves.toBeNull();
+    await expect(profilePhotoService.getPatientProfilePhoto("pat-456")).resolves.toBeNull();
+  });
 });

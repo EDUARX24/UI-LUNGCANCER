@@ -21,7 +21,8 @@ import {
 import { toast } from "sonner";
 import { adminQueryKeys, useAdminUserDetailQuery } from "@/features/admin/hooks/useAdmin";
 import { useAuth } from "@/features/auth/context/AuthContext";
-import { formatDateTime, formatIsoDate, getInitials } from "@/lib/formatters";
+import { formatDateTime, formatIsoDate } from "@/lib/formatters";
+import { EntityProfileAvatar } from "@/features/profile/components/EntityProfileAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -315,9 +316,15 @@ export function PatientEditPage() {
         <CardContent className="p-5 flex flex-col gap-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-              <div className="w-12 h-12 rounded-xl bg-[#18181b] border border-[#27272a] flex items-center justify-center text-[#a78bfa] font-bold text-base font-mono shrink-0">
-                {getInitials(patient.first_name, patient.last_name)}
-              </div>
+              <EntityProfileAvatar
+                kind="patient"
+                entityId={patient.id}
+                hasProfilePhoto={patient.has_profile_photo}
+                firstName={patient.first_name}
+                lastName={patient.last_name}
+                className="w-12 h-12 rounded-xl text-base font-bold font-mono"
+                fallbackClassName="bg-[#18181b] border-[#27272a] text-[#a78bfa]"
+              />
               <div className="flex flex-col gap-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-lg sm:text-xl font-bold tracking-tight text-[#fafafa] truncate">
@@ -509,25 +516,37 @@ export function PatientEditPage() {
                     <span>Consultando cuenta vinculada...</span>
                   </span>
                 ) : linkedUser && canReadUsers ? (
-                  <>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#fafafa]">
-                        {linkedUserDisplayName}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <EntityProfileAvatar
+                      kind="user"
+                      entityId={linkedUser.id}
+                      hasProfilePhoto={linkedUser.has_profile_photo}
+                      firstName={linkedUser.first_name}
+                      lastName={linkedUser.last_name}
+                      email={linkedUser.email}
+                      size="sm"
+                      fallbackClassName="bg-[#18181b] text-[#fafafa] border-[#27272a]"
+                    />
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-[#fafafa]">
+                          {linkedUserDisplayName}
+                        </span>
+                        <Badge variant="outline" className="text-[10px] font-mono border-[#27272a]">
+                          {linkedUser.status}
+                        </Badge>
+                        <Link
+                          to={`/admin/users/${linkedUser.id}`}
+                          className="text-[11px] font-mono text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
+                        >
+                          Ver usuario &rarr;
+                        </Link>
+                      </div>
+                      <span className="text-[11px] font-mono text-[#a1a1aa] truncate">
+                        {linkedUser.email}
                       </span>
-                      <Badge variant="outline" className="text-[10px] font-mono border-[#27272a]">
-                        {linkedUser.status}
-                      </Badge>
-                      <Link
-                        to={`/admin/users/${linkedUser.id}`}
-                        className="text-[11px] font-mono text-[#a78bfa] hover:text-[#c4b5fd] hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a78bfa]"
-                      >
-                        Ver usuario &rarr;
-                      </Link>
                     </div>
-                    <span className="text-[11px] font-mono text-[#a1a1aa] truncate">
-                      {linkedUser.email}
-                    </span>
-                  </>
+                  </div>
                 ) : (
                   <span className="text-xs font-mono text-[#a1a1aa]">
                     Cuenta de usuario asociada (detalles no disponibles con los permisos actuales).

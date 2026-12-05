@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { extractApiError } from "@/lib/api/errors";
-import { formatDateTime, getInitials } from "@/lib/formatters";
+import { formatDateTime } from "@/lib/formatters";
+import { EntityProfileAvatar } from "@/features/profile/components/EntityProfileAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -307,7 +308,6 @@ export function PatientsDirectoryPage() {
               <tbody className="block md:table-row-group divide-y divide-[#18181b]">
                 {patients.map((patient) => {
                   const fullName = `${patient.first_name} ${patient.last_name}`.trim();
-                  const initials = getInitials(patient.first_name, patient.last_name);
 
                   return (
                     <tr
@@ -327,9 +327,15 @@ export function PatientsDirectoryPage() {
                       {/* Full Name */}
                       <td className="block md:table-cell md:px-4 md:py-3.5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 border bg-[#18181b] text-[#fafafa] border-[#27272a]">
-                            {initials}
-                          </div>
+                          <EntityProfileAvatar
+                            kind="patient"
+                            entityId={patient.id}
+                            hasProfilePhoto={patient.has_profile_photo}
+                            firstName={patient.first_name}
+                            lastName={patient.last_name}
+                            size="sm"
+                            fallbackClassName="bg-[#18181b] text-[#fafafa] border-[#27272a]"
+                          />
                           <div className="flex flex-col min-w-0">
                             <span className="font-semibold text-[#fafafa] text-xs truncate">
                               {fullName}

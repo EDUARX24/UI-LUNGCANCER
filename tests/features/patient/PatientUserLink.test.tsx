@@ -204,7 +204,9 @@ describe("Patient Account Linking and Unlinking (UI-07.5)", () => {
     fireEvent.click(within(dialog).getByRole("option"));
     const confirmBtn = within(dialog).getByRole("button", { name: /Confirmar vinculación/i });
     fireEvent.click(confirmBtn);
-    expect(confirmBtn).toBeDisabled();
+    await waitFor(() => {
+      expect(confirmBtn).toBeDisabled();
+    });
 
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

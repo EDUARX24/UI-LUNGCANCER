@@ -23,7 +23,8 @@ import {
 } from "../hooks/useAdmin";
 import type { AdminUserItem, UpdatableUserStatus, UserAccountStatus } from "../types";
 import { formatAdminErrorMessage } from "../schemas/admin.schemas";
-import { formatDateTime, getInitials } from "@/lib/formatters";
+import { formatDateTime } from "@/lib/formatters";
+import { EntityProfileAvatar } from "@/features/profile/components/EntityProfileAvatar";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { UserStatusBadge } from "../components/UserStatusBadge";
 import { InviteClinicianDialog } from "../components/InviteClinicianDialog";
@@ -333,7 +334,6 @@ export function UsersDirectoryPage() {
               <tbody className="block md:table-row-group divide-y divide-[#18181b]">
                 {users.map((u) => {
                   const fullName = `${u.first_name} ${u.last_name}`.trim() || u.email;
-                  const initials = getInitials(u.first_name, u.last_name, u.email);
                   const isSelf = currentUser?.id === u.id;
                   const isSuspendedOrDisabled =
                     u.status === "suspended" || u.status === "disabled";
@@ -346,17 +346,22 @@ export function UsersDirectoryPage() {
                       {/* User Identity */}
                       <td className="block md:table-cell md:px-4 md:py-3.5">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 border ${
+                          <EntityProfileAvatar
+                            kind="user"
+                            entityId={u.id}
+                            hasProfilePhoto={u.has_profile_photo}
+                            firstName={u.first_name}
+                            lastName={u.last_name}
+                            email={u.email}
+                            size="sm"
+                            fallbackClassName={
                               u.roles.includes("ADMIN")
                                 ? "bg-[#a78bfa]/20 text-[#a78bfa] border-[#a78bfa]/30"
                                 : u.status === "pending"
                                 ? "bg-amber-950/60 text-amber-300 border-amber-800/40"
                                 : "bg-[#18181b] text-[#fafafa] border-[#27272a]"
-                            }`}
-                          >
-                            {initials}
-                          </div>
+                            }
+                          />
                           <div className="flex flex-col min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="font-semibold text-[#fafafa] text-xs truncate">

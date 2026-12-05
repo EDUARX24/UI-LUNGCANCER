@@ -21,6 +21,7 @@ export interface ProfileAvatarProps {
   onImageLoad?: () => void;
   onImageError?: () => void;
   className?: string;
+  fallbackClassName?: string;
   decorative?: boolean;
 }
 
@@ -38,6 +39,7 @@ export function ProfileAvatar({
   onImageLoad,
   onImageError,
   className,
+  fallbackClassName,
   decorative = false,
 }: ProfileAvatarProps) {
   const initials = getInitials(firstName, lastName, email ?? undefined);
@@ -51,7 +53,7 @@ export function ProfileAvatar({
         "relative rounded-full overflow-hidden shrink-0 flex items-center justify-center border select-none transition-colors",
         photoUrl
           ? "bg-[#18181b] border-[#a78bfa]/50"
-          : "bg-[#a78bfa]/20 border-[#a78bfa]/40 text-[#c4b5fd] font-semibold",
+          : cn("bg-[#a78bfa]/20 border-[#a78bfa]/40 text-[#c4b5fd] font-semibold", fallbackClassName),
         isLoading && !photoUrl && "animate-pulse",
         SIZE_CLASSES[size],
         className

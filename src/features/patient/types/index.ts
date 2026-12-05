@@ -25,6 +25,7 @@ export interface PatientPublicResponse {
   created_at: string;
   updated_at: string;
   user_id: string | null;
+  has_profile_photo?: boolean;
 }
 
 /**

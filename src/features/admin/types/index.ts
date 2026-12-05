@@ -12,6 +12,7 @@ export interface AdminUserItem {
   created_at: string;
   updated_at: string;
   roles: string[];
+  has_profile_photo?: boolean;
 }
 
 export interface PaginatedResponse<T> {

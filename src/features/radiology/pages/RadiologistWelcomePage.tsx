@@ -23,7 +23,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAuth } from "@/features/auth/context/AuthContext";
 import { useApiHealthQuery, useApiReadinessQuery } from "@/features/auth/hooks/useAuthQueries";
 import { extractApiError } from "@/lib/api/errors";
-import { getInitials } from "@/lib/formatters";
+import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
+import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
 import { RADIOLOGY_ROUTES } from "../config/radiologyNavigation";
 
 export function RadiologistWelcomePage() {
@@ -37,6 +38,10 @@ export function RadiologistWelcomePage() {
 
   const healthQuery = useApiHealthQuery({ staleTime: 60 * 1000 });
   const readinessQuery = useApiReadinessQuery({ staleTime: 60 * 1000 });
+  const ownProfilePhoto = useProfilePhoto({
+    userId: user?.id ?? null,
+    enabled: Boolean(isRadiologist && user?.id),
+  });
 
   if (!isRadiologist) {
     return (
@@ -68,7 +73,6 @@ export function RadiologistWelcomePage() {
       ? `${user.first_name || ""} ${user.last_name || ""}`.trim()
       : user?.email || "Especialista";
 
-  const initials = getInitials(user?.first_name, user?.last_name, user?.email);
   const isRefreshingStatus = healthQuery.isFetching || readinessQuery.isFetching;
 
   const handleRefreshStatus = () => {
@@ -81,9 +85,17 @@ export function RadiologistWelcomePage() {
       {/* Header & Personalized Welcome */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
         <div className="flex items-start sm:items-center gap-4 min-w-0">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#18181b] border border-[#27272a] flex items-center justify-center text-[#a78bfa] font-bold text-base sm:text-lg font-mono shrink-0">
-            {initials}
-          </div>
+          <ProfileAvatar
+            firstName={user?.first_name}
+            lastName={user?.last_name}
+            email={user?.email}
+            photoUrl={ownProfilePhoto.photoUrl}
+            isLoading={ownProfilePhoto.isLoading}
+            onImageLoad={ownProfilePhoto.onImageLoad}
+            onImageError={ownProfilePhoto.onImageError}
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl text-base sm:text-lg font-bold font-mono"
+            fallbackClassName="bg-[#18181b] border-[#27272a] text-[#a78bfa]"
+          />
           <div className="flex flex-col gap-1.5 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#fafafa]">
