@@ -98,7 +98,9 @@ export const aiModelsService = {
 
   async verifyVersion(modelId: string, versionId: string): Promise<AIModelVersion> {
     const response = await apiClient.post<AIRegistryResponse<AIModelVersion>>(
-      `/ai-models/${encodeURIComponent(modelId)}/versions/${encodeURIComponent(versionId)}/verify`
+      `/ai-models/${encodeURIComponent(modelId)}/versions/${encodeURIComponent(versionId)}/verify`,
+      undefined,
+      { timeout: 180000 }
     );
     return response.data.data;
   },

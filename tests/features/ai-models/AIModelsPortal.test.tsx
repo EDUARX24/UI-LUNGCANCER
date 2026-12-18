@@ -705,6 +705,37 @@ describe("UI-IA-02 Model Registry ADMIN portal", () => {
     expect(screen.getByRole("button", { name: /No se puede retirar/ })).toBeDisabled();
   });
 
+  it("enables activation and confirms success after runtime verification of a v2 manifest", async () => {
+    const digest = "a".repeat(64);
+    let current: AIModelVersion = {
+      ...version,
+      preprocessing_pipeline: "unet2d_ct_windowed_v2",
+      verification_summary: { storage_verified: true, runtime_verified: false, configuration_sha256: digest },
+    };
+    server.use(
+      http.get("*/ai-models/:modelId/versions/:versionId", () => HttpResponse.json({ data: current })),
+      http.post("*/ai-models/:modelId/versions/:versionId/verify", () => {
+        current = {
+          ...current,
+          verification_status: "runtime_verified",
+          verification_summary: {
+            storage_verified: true,
+            runtime_verified: true,
+            configuration_sha256: digest,
+            runtime_configuration_sha256: digest,
+          },
+        };
+        return HttpResponse.json({ data: current });
+      }),
+    );
+    renderAt(versionPath);
+    expect(await screen.findByRole("button", { name: "Activar versión" })).toBeDisabled();
+    fireEvent.click(await screen.findByRole("button", { name: "Verificar checkpoint" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Confirmar verificación" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Activar versión" })).toBeEnabled());
+    expect(screen.getByText("Checkpoint y ejecución verificados. Ya puedes activar la versión.")).toBeInTheDocument();
+  });
+
   it("blocks administrative mutations without manage permission even when invoked directly", async () => {
     mockAuth(["ADMIN"], ["ai_models:read"]);
     const request = vi.fn();

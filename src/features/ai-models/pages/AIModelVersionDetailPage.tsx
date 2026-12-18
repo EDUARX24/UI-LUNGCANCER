@@ -174,6 +174,16 @@ export function AIModelVersionDetailPage() {
                       );
                     })}
                 </div>
+                {canActivate && (
+                  <p role="status" className="text-sm text-emerald-300">
+                    Checkpoint y ejecución verificados. Ya puedes activar la versión.
+                  </p>
+                )}
+                {verify.isSuccess && !canActivate && version.verification_status === "storage_verified" && (
+                  <p role="status" className="text-sm text-amber-200">
+                    Almacenamiento verificado. La verificación de ejecución aún está pendiente.
+                  </p>
+                )}
                 {defaultQuery.isError && (
                   <div role="status" className="text-sm text-amber-200">
                     No se pudo comprobar el modelo predeterminado. El retiro y la desactivación permanecen bloqueados.
@@ -271,7 +281,7 @@ export function AIModelVersionDetailPage() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Verificar checkpoint</AlertDialogTitle>
-                <AlertDialogDescription>La API comprobará el artefacto privado registrado y actualizará su estado de verificación.</AlertDialogDescription>
+                <AlertDialogDescription>La API comprobará el artefacto privado, cargará el checkpoint y probará la ejecución del modelo. Esta operación puede tardar varios minutos.</AlertDialogDescription>
               </AlertDialogHeader>
               {verify.isError && <p role="alert" className="text-sm text-red-300">{formatAIModelErrorMessage(verify.error, "No se pudo verificar el checkpoint.")}</p>}
               <AlertDialogFooter>
