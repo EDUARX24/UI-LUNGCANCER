@@ -1,0 +1,68 @@
+{
+  "version": "1.0.0-exp05",
+  "display_label": "Exp05 experimental",
+  "architecture_key": "unet2d",
+  "architecture_config": {
+    "class": "UNet2D",
+    "in_channels": 6,
+    "out_channels": 1,
+    "base_channels": 16
+  },
+  "in_channels": 6,
+  "out_channels": 1,
+  "base_channels": 16,
+  "input_dimensions": {
+    "ndim": 2,
+    "min_height": 512,
+    "min_width": 512,
+    "recommended_height": 512,
+    "recommended_width": 512,
+    "divisibility_factor": 16,
+    "required_shape": [512, 512]
+  },
+  "preprocessing_pipeline": "unet2d_ct_windowed_v2",
+  "pipeline_config": {
+    "schema_version": 2,
+    "engine_key": "unet2d_ct_windowed_v1",
+    "input_space": "native_hu_zyx",
+    "slice_context": { "offsets": [-1, 0, 1], "boundary": "replicate_edge" },
+    "hu_windows": [
+      { "id": "lung", "center": -600, "width": 1500 },
+      { "id": "mediastinum", "center": 40, "width": 400 }
+    ],
+    "channel_order": [
+      { "slice_offset": -1, "window_id": "lung" },
+      { "slice_offset": -1, "window_id": "mediastinum" },
+      { "slice_offset": 0, "window_id": "lung" },
+      { "slice_offset": 0, "window_id": "mediastinum" },
+      { "slice_offset": 1, "window_id": "lung" },
+      { "slice_offset": 1, "window_id": "mediastinum" }
+    ],
+    "patch_size": [256, 256],
+    "stride": [128, 128],
+    "normalization": "clip_window_min_max_0_1",
+    "reconstruction": {
+      "method": "weighted_probability_mean",
+      "weight_map": "hann_outer",
+      "minimum_weight": 0.05,
+      "coverage": "reject_uncovered"
+    },
+    "postprocessing": "sigmoid_weighted_mean_gte_threshold",
+    "checkpoint_loader": "pytorch_model_state_dict_weights_only"
+  },
+  "default_threshold": 0.5,
+  "compatibility": {
+    "modalities": ["CT"],
+    "supports_cpu": true,
+    "supports_gpu": false,
+    "framework": "pytorch",
+    "artifact_format": "state_dict_pt"
+  },
+  "checkpoint": {
+    "artifact_format": "state_dict_pt",
+    "object_key": "models/lungseg-unet/1.0.0-exp05/checkpoint-e7a9e843c698.pth",
+    "sha256": "e7a9e843c69878d1e2b87a0949b85ba59e91409fdb0a518fe7ad0bef6c37fa5a",
+    "size_bytes": 23359398,
+    "content_type": "application/octet-stream"
+  }
+}

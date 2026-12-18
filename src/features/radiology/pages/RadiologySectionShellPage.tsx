@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/features/auth/context/AuthContext";
+import { DefaultModelCard } from "@/features/ai-models/components/DefaultModelCard";
 import {
   RADIOLOGY_NAV_ITEMS,
   RADIOLOGY_ROUTES,
@@ -113,6 +114,8 @@ export function RadiologySectionShellPage({ sectionId }: RadiologySectionShellPa
           <span>{blueprint.backendDependency}</span>
         </div>
       </div>
+
+      {sectionId === "ai-validation" && <DefaultModelCard readOnly />}
 
       {/* Base Structural Preview Card (MOCK) */}
       <Card className="bg-[#0c0c0f] border-[#27272a]">

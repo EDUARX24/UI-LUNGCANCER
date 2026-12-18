@@ -3,10 +3,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, useRoutes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 import { router } from "@/app/router";
 import * as AuthContextModule from "@/features/auth/context/AuthContext";
 import { RadiologyLayout } from "@/features/radiology/layouts/RadiologyLayout";
 import { RadiologySectionShellPage } from "@/features/radiology/pages/RadiologySectionShellPage";
+import { server } from "../../mocks/server";
 
 function ConfiguredAppRoutes() {
   return useRoutes(router.routes[0].children ?? []);
@@ -50,6 +52,7 @@ function mockAuth(roles: string[] | null) {
 describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    server.use(http.get("*/ai-models/default", () => HttpResponse.json({ error: { code: "RESOURCE_NOT_FOUND", message: "Sin configuración" } }, { status: 404 })));
   });
 
   it("renders sidebar navigation, mobile drawer toggle, and navigates across all RADIOLOGIST base & reserved routes", async () => {
@@ -145,6 +148,7 @@ describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
         screen.getByRole("heading", { name: /Validación IA \(Reservado\)/i })
       ).toBeInTheDocument();
     });
+    expect(await screen.findByText("No hay modelo predeterminado configurado.")).toBeInTheDocument();
   }, 15000);
 
   it.each([

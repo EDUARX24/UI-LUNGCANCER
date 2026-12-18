@@ -5,6 +5,7 @@ import { AuthLayout } from "@/app/layouts/AuthLayout";
 import { ClinicalLayout } from "@/app/layouts/ClinicalLayout";
 import { RouteSuspense } from "@/components/shared/RouteSuspenseFallback";
 import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute";
+import { AIModelsAccess } from "@/features/ai-models/components/AIModelsAccess";
 import { PublicOnlyRoute } from "@/features/auth/components/PublicOnlyRoute";
 import type { RadiologyReservedSectionId } from "@/features/radiology/config/radiologyNavigation";
 import { RootRedirect } from "./RootRedirect";
@@ -82,6 +83,18 @@ const PatientCreatePage = lazyPage(
 const PatientEditPage = lazyPage(
   () => import("@/features/patient/pages/PatientEditPage"),
   (m) => m.PatientEditPage
+);
+const AIModelsDirectoryPage = lazyPage(
+  () => import("@/features/ai-models/pages/AIModelsDirectoryPage"),
+  (m) => m.AIModelsDirectoryPage
+);
+const AIModelDetailPage = lazyPage(
+  () => import("@/features/ai-models/pages/AIModelDetailPage"),
+  (m) => m.AIModelDetailPage
+);
+const AIModelVersionDetailPage = lazyPage(
+  () => import("@/features/ai-models/pages/AIModelVersionDetailPage"),
+  (m) => m.AIModelVersionDetailPage
 );
 
 // PATIENT portal pages
@@ -221,6 +234,36 @@ export const router = createBrowserRouter([
                   <RolesPermissionsPage />
                 </RouteSuspense>
               </ProtectedRoute>
+            ),
+          },
+          {
+            path: "admin/ai-models",
+            element: (
+              <AIModelsAccess allowDefaultRead>
+                <RouteSuspense label="Cargando directorio de modelos IA...">
+                  <AIModelsDirectoryPage />
+                </RouteSuspense>
+              </AIModelsAccess>
+            ),
+          },
+          {
+            path: "admin/ai-models/:modelId",
+            element: (
+              <AIModelsAccess>
+                <RouteSuspense label="Cargando detalle del modelo...">
+                  <AIModelDetailPage />
+                </RouteSuspense>
+              </AIModelsAccess>
+            ),
+          },
+          {
+            path: "admin/ai-models/:modelId/versions/:versionId",
+            element: (
+              <AIModelsAccess>
+                <RouteSuspense label="Cargando detalle técnico de versión...">
+                  <AIModelVersionDetailPage />
+                </RouteSuspense>
+              </AIModelsAccess>
             ),
           },
           {

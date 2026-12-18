@@ -563,6 +563,83 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 
 ---
 
+# ETAPA UI-IA — MODEL REGISTRY
+
+## FASE UI-IA-01 — Contratos y conexión del Model Registry [ESTADO: COMPLETED]
+
+- [x] Inspeccionar la arquitectura frontend, apiClient, AUTH/RBAC y el OpenAPI publicado de Render.
+- [x] Definir contratos TypeScript de modelos, versiones, artefactos, modelo predeterminado, estados, filtros y paginación.
+- [x] Implementar las cinco operaciones GET de /ai-models y sus query keys y hooks TanStack Query, con controles de acceso ai_models:read y ai_models:read_default.
+- [x] Reutilizar autenticación, refresh, CSRF y extractApiError. Manejar colecciones vacías, ausencia de predeterminado y errores 401/403.
+- [x] Preparar etiquetas de estado y verificar los contratos con Vitest + MSW (11 pruebas), TypeScript y ESLint. Suite completa: 217/217 pruebas en 33/33 archivos.
+- [x] Documentar el contrato y los archivos en `docs/analysis/UI-IA-01-CONTRATOS-MODEL-REGISTRY.md`.
+
+## FASE UI-IA-02 — Directorio y detalle de modelos IA [ESTADO: COMPLETED]
+
+- [x] Implementar el directorio `/admin/ai-models` con diseño Dark-Field, filtros por código exacto, tipo de tarea y estado, paginación real y conteo de versiones mediante el total de la consulta de versiones de cada modelo visible (size=1).
+- [x] Consultar el modelo predeterminado mediante el hook de UI-IA-01, con estado explícito cuando no hay configuración y acceso independiente ai_models:read_default.
+- [x] Implementar `/admin/ai-models/:modelId` y el listado de versiones con filtros por versión exacta y estado y paginación real.
+- [x] Implementar `/admin/ai-models/:modelId/versions/:versionId` con arquitectura, canales, dimensiones, pipeline, umbral, compatibilidad y verificación. Mostrar únicamente campos técnicos identificados del contrato y omitir artefactos y metadatos privados de almacenamiento.
+- [x] Integrar el acceso Modelos IA en el menú ADMIN, con carga diferida, ProtectedRoute y comprobación de ai_models:read cuando el perfil incluye permisos explícitos. La API aplica el control RBAC definitivo.
+- [x] Reutilizar componentes shadcn/ui, PaginationBar, servicios, hooks y query keys de UI-IA-01. Implementar tablas adaptables a tarjetas en móvil, etiquetas, estados de carga, vacío, errores y reintento.
+- [x] Añadir `tests/features/ai-models/AIModelsPortal.test.tsx` con 15 pruebas Vitest + MSW de navegación, menú móvil, filtros, paginación, detalle, catálogo vacío, permisos, errores y protección de campos sensibles.
+- [x] Verificar `tsc -b`, `eslint .`, las 26 pruebas del módulo Model Registry, suite completa (232/232 pruebas en 34/34 archivos) y compilación local `npm run build` (1783 módulos).
+
+Archivos nuevos de UI-IA-02 en `src/features/ai-models`: `pages/AIModelsDirectoryPage.tsx`, `pages/AIModelDetailPage.tsx`, `pages/AIModelVersionDetailPage.tsx`, `components/AIModelsAccess.tsx`, `components/AIRegistryUI.tsx` y `components/DefaultModelCard.tsx`. Integración en `src/app/router/index.tsx` y `src/app/layouts/ClinicalLayout.tsx`.
+
+La validación de navegación y acceso utiliza respuestas simuladas mediante MSW. El catálogo real permanece vacío y la incorporación de Exp05 sigue pendiente. Compilación local solamente, sin despliegue.
+
+## FASE UI-IA-03 — Administración del Model Registry [ESTADO: COMPLETED]
+
+- [x] Confirmar OpenAPI publicado. En la reanudación del 17 de diciembre de 2026 se obtuvo correctamente `https://api-lungcancer-ai.onrender.com/openapi.json` mediante GET. Se contrastaron las rutas, métodos, esquemas de entrada y respuestas con el router, los modelos Pydantic y el servicio locales del backend en modo lectura.
+- [x] Extender los servicios de UI-IA-01 con POST /ai-models, POST /ai-models/{model_id}/versions, POST /ai-models/{model_id}/versions/{version_id}/verify y PATCH /ai-models/{model_id}/versions/{version_id}/status.
+- [x] Implementar hooks de mutación con permiso ADMIN + ai_models:manage e invalidación de colecciones y detalles afectados.
+- [x] Añadir formulario Zod y React Hook Form para crear familias.
+- [x] Añadir formulario para registrar metadatos de versiones. Valida arquitectura, pipeline, dimensiones, umbral, compatibilidad, formato, SHA-256 y clave canónica. No carga checkpoints.
+- [x] Implementar confirmaciones de verificación, activación, desactivación y retiro. Aplicar las transiciones del backend, exigir evidencia técnica y bloquear la desactivación o el retiro de la versión predeterminada.
+- [x] Manejar errores de API a través del extractor existente y mostrar estados de envío, éxito y reintento.
+- [x] Agregar pruebas Vitest/MSW para payloads, formularios, validaciones, permisos y transición de estados. No se ejecutan escrituras contra producción.
+- [x] Verificar TypeScript, ESLint sin advertencias, 32 pruebas del Model Registry, suite completa (238/238 pruebas en 34/34 archivos, `npm test -- --maxWorkers=2 --minWorkers=1`) y build local (1786 módulos). Tras los últimos ajustes se repitieron ESLint, build y las pruebas del Model Registry y ClinicalLayout (38/38 pruebas en 3/3 archivos). Vitest conserva avisos de migración a React Router v7 y un aviso de red de jsdom en pruebas existentes.
+
+Rutas confirmadas en el OpenAPI publicado y router local (prefijo `/api/v1`): POST /ai-models (`ModelCreate`, 201), POST /ai-models/{model_id}/versions (`VersionCreate`, 201), POST /ai-models/{model_id}/versions/{version_id}/verify (sin cuerpo, 200) y PATCH /ai-models/{model_id}/versions/{version_id}/status (`VersionStatusChange`, 200). Las cuatro operaciones usan HTTPBearer y requieren ADMIN y ai_models:manage según el router. El portal comprueba adicionalmente ai_models:read cuando está informado en el perfil, y el backend aplica los permisos definitivos. La protección del predeterminado utiliza ai_models:read_default y bloquea las operaciones correspondientes si la consulta falla.
+
+La creación de versiones registra metadatos de un objeto privado que debe existir previamente, usando la clave determinista exigida por el backend, el código de la familia y las extensiones `.pt`, `.pth` o `.safetensors` según el formato. La verificación POST comprueba el almacenamiento y checksum de versiones registradas o verificadas de familias activas. La activación exige familia activa, estado verificado, fecha de verificación, evidencia de almacenamiento y runtime y un único checkpoint primario verificado. La interfaz queda a la espera de esa evidencia técnica del backend. Exp05 permanece sin registrar.
+
+En la reanudación se revisaron los cambios de Git y especialmente `AIModelVersionDetailPage.tsx`, se completaron las validaciones anteriores y se añadieron pruebas de confirmación, bloqueo de activación y RBAC. Se ajustó la espera de una prueba de carga diferida que fallaba intermitentemente bajo concurrencia. Las mutaciones se validaron con MSW y la consulta a producción fue únicamente el GET de OpenAPI. No hubo escrituras ni despliegue.
+
+## FASE UI-IA-04 — Modelo predeterminado e integración final [ESTADO: COMPLETED]
+
+- [x] Revisar la implementación existente de UI-IA-01 a UI-IA-03 y conservar sus rutas, servicios, controles de acceso y diseño Dark-Field Obsidian.
+- [x] Consultar por GET el OpenAPI de Render el 17 de diciembre de 2026 y contrastar `PUT /api/v1/ai-models/default` con el router y el servicio locales de FastAPI en modo lectura.
+- [x] Incorporar `AIDefaultModelChangeRequest`, `aiModelsService.setDefaultModel` y `useSetAIDefaultModelMutation`, con validación de la revisión obligatoria en el cliente, control ADMIN + ai_models:manage y autorización definitiva en el backend.
+- [x] Implementar la selección en `DefaultModelCard` con `DefaultModelSelection`, filtros por tarea `lung_nodule_segmentation`, familias activas y versiones `available`, paginación real, comprobación técnica y confirmación explícita.
+- [x] Mostrar la familia, versión, umbral y revisión vigentes o la ausencia de configuración. Mantener consulta de solo lectura con ai_models:read_default para ADMIN y RADIOLOGIST (sección Validación IA), sin acceso administrativo al catálogo desde esa proyección.
+- [x] Enviar `expected_revision: 0` para la configuración inicial y la revisión observada para cambios posteriores. Ante HTTP 409, invalidar y volver a consultar el catálogo y el predeterminado, descartar la confirmación anterior y exigir nueva selección y confirmación. Bloquear el reintento mientras la configuración no se haya consultado correctamente.
+- [x] Invalidar las consultas de Model Registry, incluidas familias, versiones y predeterminado, tras el cambio exitoso. Mantener estados de carga, envío, éxito, error, vacío y reintento, con accesibilidad y diseño responsive.
+- [x] Incorporar pruebas Vitest/MSW de selección y elegibilidad, paginación, confirmación y cancelación, permisos y solo lectura, revisión inicial y vigente, invalidación, conflictos y fallos de actualización posteriores al conflicto.
+- [x] Completar la verificación final de TypeScript (`tsc -b`), ESLint (`npm run lint`, sin advertencias), Vitest (`npm test -- --maxWorkers=2 --minWorkers=1`, 249/249 pruebas en 34/34 archivos, incluidas 43 pruebas del Model Registry) y compilación Vite (`npm run build`, 1787 módulos). Se añadieron 11 pruebas a las 238 aprobadas de UI-IA-03 y se amplió la prueba de navegación de radiología. La suite conserva los avisos de migración de React Router v7.
+
+Contrato verificado: `PUT /api/v1/ai-models/default` recibe `DefaultModelChange` con `task_type` (literal `lung_nodule_segmentation`), `model_version_id` (UUID), `expected_revision` (entero no negativo o null según OpenAPI) y `reason` opcional. Responde HTTP 200 con `RegistryResponse[DefaultModelView]` y HTTP 422 ante errores de validación. El servicio local confirma el bloqueo por tarea, las revisiones inicial 0/resultante 1 y el incremento posterior, y HTTP 409 ante una revisión distinta o una versión inelegible. El cliente siempre exige y envía `expected_revision`; no usa el valor null para omitir la concurrencia.
+
+La selección exige una familia activa de la tarea indicada, una versión disponible perteneciente a esa familia, verificación `runtime_verified`, fecha de verificación, evidencias de almacenamiento y ejecución y checkpoint primario verificado. Se reutiliza esta comprobación técnica con UI-IA-03. La consulta de solo lectura utiliza exclusivamente la proyección `DefaultModelView` y se mantiene disponible con ai_models:read_default, sin presentar acciones de escritura ni metadatos privados. El acceso al catálogo administrativo conserva su protección previa.
+
+Archivos de UI-IA-04: `src/features/ai-models/{types/index.ts,services/aiModels.service.ts,hooks/useAIModels.ts,utils/aiModels.utils.ts,components/DefaultModelCard.tsx,components/DefaultModelSelection.tsx,components/AIModelsAccess.tsx,pages/AIModelsDirectoryPage.tsx}`, `src/app/{router/index.tsx,layouts/ClinicalLayout.tsx}`, `src/features/radiology/pages/RadiologySectionShellPage.tsx`, `tests/features/ai-models/AIModelsPortal.test.tsx`, `tests/features/radiology/RadiologyPortalArchitecture.test.tsx` y este plan.
+
+La comprobación de producción se limitó a GET de OpenAPI. Las escrituras de prueba se simularon mediante MSW. No se registró ni activó Exp05, no se seleccionaron versiones reales, no se modificaron FastAPI, Neon, Render, Cloudflare R2 ni se desplegó el frontend. Los flujos de DICOM e inferencia permanecen pendientes.
+
+## Configuración dinámica del Model Registry — manifiesto v2 [ESTADO: COMPLETED]
+
+- [x] Auditar los modelos, Pydantic, TypeScript, wizard y código local original de Exp05; comprobar el SHA-256 y tamaño de `best_model.pth` solo mediante lectura. Confirmar que los JSONB permiten el manifiesto completo sin nueva migración.
+- [x] Implementar en el backend local el protocolo v2 `unet2d_ct_windowed_v2` y perfil `unet2d_ct_windowed_v1`, los validadores de cortes, ventanas, orden de canales, geometría, cobertura, cargador y huella del manifiesto. Mantener las peticiones v1 existentes y añadir GET `/api/v1/ai-models/capabilities` protegido por RBAC.
+- [x] Ampliar los tipos y Zod, integrar el catálogo backend, adaptar el wizard de tres pasos a cortes/ventanas independientes y canales calculados, parche/stride, forma exacta opcional, compatibilidad y revisión completa. Mostrar el manifiesto v2 en los detalles y comprobar huella runtime antes de ofrecer activación o selección.
+- [x] Crear [EXP05-MANIFEST-V2.json](../docs/analysis/EXP05-MANIFEST-V2.json) y [diagnóstico, contrato y procedimiento posterior](../docs/analysis/MODEL-REGISTRY-CONTRATO-V2.md). La versión propuesta no fue registrada y la clave R2 es declarativa.
+- [x] Backend: Ruff check y format aprobados; 285 pruebas unitarias/HTTP y 10 pruebas PostgreSQL del Model Registry aprobadas en TEST_DATABASE_URL de Neon (endpoint distinto del productivo, esquemas temporales). El manifiesto persistido conserva sus campos, y modificar su configuración impide validar la huella y activar la versión.
+- [x] TypeScript, ESLint y Vite (1788 módulos) aprobados. Suite Vitest completa 255/255 pruebas en 34 archivos, incluidas 49 del Model Registry. Chrome headless con servidor local simulado confirmó que los tres pasos de Exp05 caben en 1366×768 y 1280×720 sin scroll de contenido; en 390×844 y 375×667 solo se desplaza el contenido, con cabecera y navegación visibles y sin scroll horizontal. Cero solicitudes de escritura durante la medición.
+
+El worker integrado y la verificación runtime siguen pendientes. El manifiesto v1 no se convierte automáticamente. La UI exige la capacidad v2 para registrar; desplegar primero el backend y comprobar su contrato antes de publicar el frontend. Las operaciones en MSW y PostgreSQL de prueba son sintéticas. No se modificó Neon producción, Render ni Cloudflare R2, ni se registró/activó Exp05 o ejecutó inferencia clínica.
+
+---
+
 # CONTROL DE EJECUCIÓN
 
 Actualizar `PLAN-WORK/WORK-PLAN.MD` con los estados:

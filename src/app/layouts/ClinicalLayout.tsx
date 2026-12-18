@@ -15,6 +15,7 @@ import {
   ClipboardList,
   FileBadge2,
   Database,
+  BrainCircuit,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/features/auth/context/AuthContext";
@@ -22,6 +23,7 @@ import { useApiHealthQuery, useApiReadinessQuery } from "@/features/auth/hooks/u
 import { resolvePrimaryRole } from "@/features/auth/utils/roleNavigation";
 import { ProfileAvatar } from "@/features/profile/components/ProfileAvatar";
 import { useProfilePhoto } from "@/features/profile/hooks/useProfilePhoto";
+import { canAccessAIModelRegistry, hasAIModelPermission } from "@/features/ai-models/utils/aiModels.utils";
 import {
   RADIOLOGY_PRIMARY_NAV_ITEMS,
   RADIOLOGY_RESERVED_NAV_ITEMS,
@@ -195,6 +197,13 @@ export function ClinicalLayout() {
                     <Shield className="w-4 h-4 text-[#34d399]" />
                     <span>Catálogo RBAC</span>
                   </NavLink>
+
+                  {(canAccessAIModelRegistry(user) || hasAIModelPermission(user, "ai_models:read_default")) && (
+                    <NavLink to="/admin/ai-models" className={navLinkClassName}>
+                      <BrainCircuit className="w-4 h-4 text-[#a78bfa]" aria-hidden="true" />
+                      <span>Modelos IA</span>
+                    </NavLink>
+                  )}
 
                   <NavLink to="/admin/audit" className={navLinkClassName}>
                     <History className="w-4 h-4 text-[#a78bfa]" />
