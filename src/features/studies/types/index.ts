@@ -39,6 +39,11 @@ export interface StudyCreateRequest {
   study_date: string | null;
 }
 
+export interface StudyUpdateRequest {
+  title?: string;
+  study_date?: string | null;
+}
+
 export interface StudyListView {
   id: string;
   patient_id: string;

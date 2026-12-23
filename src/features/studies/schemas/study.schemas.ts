@@ -9,3 +9,10 @@ export const studyCreateSchema = z.object({
 });
 
 export type StudyCreateValues = z.infer<typeof studyCreateSchema>;
+
+export const studyUpdateSchema = z.object({
+  title: studyCreateSchema.shape.title,
+  study_date: z.union([z.literal(""), z.string().date("Ingresa una fecha válida.")]),
+});
+
+export type StudyUpdateValues = z.infer<typeof studyUpdateSchema>;

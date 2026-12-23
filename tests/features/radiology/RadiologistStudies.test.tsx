@@ -1,16 +1,17 @@
 import React from "react";
 import { webcrypto } from "node:crypto";
+import { transferableAbortController } from "node:util";
 import { AxiosError } from "axios";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, useRoutes } from "react-router-dom";
+import { createMemoryRouter, MemoryRouter, RouterProvider, useRoutes } from "react-router-dom";
 import { delay, http, HttpResponse } from "msw";
 import { router } from "@/app/router";
 import * as AuthContext from "@/features/auth/context/AuthContext";
 import { useMyStudiesQuery, useMyStudyQuery } from "@/features/studies/hooks/useStudies";
 import { studiesService } from "@/features/studies/services/studies.service";
-import { studyCreateSchema } from "@/features/studies/schemas/study.schemas";
+import { studyCreateSchema, studyUpdateSchema } from "@/features/studies/schemas/study.schemas";
 import { getTodayLocalIsoDate } from "@/features/patient/schemas/patient.schemas";
 import { apiClient, setAuthTokens } from "@/lib/api/client";
 import type { StudyView, SeriesListView } from "@/features/studies/types";
@@ -74,6 +75,222 @@ function renderPortal(path = "/radiologist/studies", client = createClient()) {
 function page<T>(data: T[], total = data.length, currentPage = 1, size = 20) {
   return { data, total, page: currentPage, size };
 }
+
+describe("UI-RAD-03.2C edición de estudios", () => {
+  const detailPath = `/radiologist/studies/${studyId}`;
+  const editPath = `${detailPath}/edit`;
+  let persisted: StudyView;
+  let requests: unknown[];
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    // Data routers create native Requests, which require Node's AbortSignal in jsdom.
+    vi.stubGlobal("AbortController", transferableAbortController().constructor);
+    vi.stubGlobal("AbortSignal", transferableAbortController().signal.constructor);
+    setAuthTokens("test-access", "test-csrf");
+    setUser(["RADIOLOGIST"], ["studies:read", "studies:update"]);
+    persisted = { ...study };
+    requests = [];
+    server.use(
+      http.get("*/studies", () => HttpResponse.json(page([persisted]))),
+      http.get("*/studies/:studyId", () => HttpResponse.json({ data: persisted })),
+      http.get("*/studies/:studyId/series", () => HttpResponse.json(page([]))),
+      http.patch("*/studies/:studyId", async ({ request, params }) => {
+        expect(params.studyId).toBe(studyId);
+        expect(request.headers.get("Authorization")).toBe("Bearer test-access");
+        const payload = await request.json() as Partial<StudyView>;
+        requests.push(payload);
+        persisted = { ...persisted, ...payload };
+        return HttpResponse.json({ data: persisted });
+      }),
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function renderEditor(path = editPath, client = createClient()) {
+    const memoryRouter = createMemoryRouter(router.routes[0].children ?? [], { initialEntries: [path] });
+    render(<QueryClientProvider client={client}><RouterProvider router={memoryRouter} /></QueryClientProvider>);
+    return memoryRouter;
+  }
+
+  const title = () => screen.getByLabelText("Título *");
+  const date = () => screen.getByLabelText("Fecha del estudio (opcional)");
+  const save = () => screen.getByRole("button", { name: "Guardar cambios" });
+
+  it("opens the editor, preloads only metadata, patches changed fields and refreshes detail and list", async () => {
+    const client = createClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const navigation = renderEditor(`${detailPath}?page=2`, client);
+    fireEvent.click(await screen.findByRole("link", { name: "Editar estudio" }, { timeout: 5000 }));
+    await screen.findByRole("heading", { name: "Editar estudio" }, { timeout: 5000 });
+    expect(title()).toHaveValue(study.title);
+    expect(date()).toHaveValue(study.study_date);
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(save()).toBeDisabled();
+    fireEvent.change(title(), { target: { value: "  TC actualizado  " } });
+    fireEvent.click(save());
+    expect(await screen.findByRole("heading", { name: "TC actualizado" })).toBeInTheDocument();
+    expect(screen.getByText("Estudio actualizado correctamente.")).toBeInTheDocument();
+    expect(requests).toEqual([{ title: "TC actualizado" }]);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["studies", "RADIOLOGIST", radiologistId] });
+    expect(navigation.state.location.pathname).toBe(detailPath);
+    expect(navigation.state.location.search).toBe("?page=2");
+    fireEvent.click(screen.getByRole("link", { name: "Volver a Estudios" }));
+    expect(await screen.findByText("TC actualizado")).toBeInTheDocument();
+  }, 10000);
+
+  it("accepts a nullable date and sends only the cleared field", async () => {
+    renderEditor();
+    await screen.findByLabelText("Fecha del estudio (opcional)");
+    fireEvent.change(date(), { target: { value: "" } });
+    fireEvent.click(save());
+    await screen.findByText("Estudio actualizado correctamente.");
+    expect(requests).toEqual([{ study_date: null }]);
+  });
+
+  it("validates titles and calendar dates without an unnecessary PATCH", async () => {
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(title(), { target: { value: "   " } });
+    fireEvent.click(save());
+    expect(await screen.findByText("Ingresa un título.")).toBeInTheDocument();
+    expect(studyUpdateSchema.safeParse({ title: "a".repeat(121), study_date: "" }).success).toBe(false);
+    expect(studyUpdateSchema.safeParse({ title: "TC", study_date: "2026-02-30" }).success).toBe(false);
+    fireEvent.change(title(), { target: { value: ` ${study.title} ` } });
+    fireEvent.click(save());
+    await waitFor(() => expect(save()).toBeDisabled());
+    expect(requests).toEqual([]);
+  });
+
+  it("locks the date for studies with a DICOM UID and allows title changes", async () => {
+    persisted.study_instance_uid = "1.2.3";
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    expect(date()).toHaveAttribute("readonly");
+    fireEvent.change(title(), { target: { value: "Nuevo título" } });
+    fireEvent.click(save());
+    await screen.findByText("Estudio actualizado correctamente.");
+    expect(requests).toEqual([{ title: "Nuevo título" }]);
+  });
+
+  it.each(["permission", "archived", "unassigned"])("denies editing for %s", async (reason) => {
+    if (reason === "permission") setUser(["RADIOLOGIST"], ["studies:read"]);
+    if (reason === "archived") persisted.status = "archived";
+    if (reason === "unassigned") persisted.assigned_radiologist_id = patientId;
+    const navigation = renderEditor(detailPath);
+    if (reason === "unassigned") await screen.findByText("El recurso no está disponible para tu cuenta.");
+    else await screen.findByRole("heading", { name: study.title });
+    expect(screen.queryByRole("link", { name: "Editar estudio" })).not.toBeInTheDocument();
+    await act(async () => { await navigation.navigate(editPath); });
+    await screen.findByText(reason === "unassigned" ? "El recurso no está disponible para tu cuenta." : /No tienes autorización para editar/);
+    expect(screen.queryByLabelText("Título *")).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  it("allows the published roles-only profile to request editing and cancels cleanly", async () => {
+    setUser();
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    await screen.findByRole("heading", { name: study.title });
+    expect(requests).toEqual([]);
+  });
+
+  it("warns about unsaved edits on cancel, navigation and browser unload", async () => {
+    const navigation = renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(title(), { target: { value: "Borrador" } });
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar editando" }));
+    expect(title()).toHaveValue("Borrador");
+    await act(async () => { await navigation.navigate("/radiologist/studies"); });
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Descartar cambios" }));
+    await screen.findByRole("heading", { name: "Estudios Radiológicos" });
+    expect(requests).toEqual([]);
+  });
+
+  it.each([400, 401, 403, 404, 409, 422, 503])("handles HTTP %s without displaying a false success", async (status) => {
+    server.use(
+      http.patch("*/studies/:studyId", () => HttpResponse.json({ error: { code: "TEST", message: "Error de prueba" } }, { status })),
+      http.post("*/auth/refresh", () => HttpResponse.json({}, { status: 401 })),
+    );
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(title(), { target: { value: "Borrador" } });
+    fireEvent.click(save());
+    if (status === 401) await screen.findByText(/Tu sesión ha expirado/);
+    else if ([403, 404].includes(status)) await screen.findByText(/Ya no tienes autorización/);
+    else {
+      await screen.findByText(/Error de prueba/);
+      expect(title()).toHaveValue("Borrador");
+    }
+    expect(screen.queryByText("Estudio actualizado correctamente.")).not.toBeInTheDocument();
+  });
+
+  it("recovers an uncertain network result by reading the persisted values before retrying", async () => {
+    const patch = vi.fn();
+    server.use(http.patch("*/studies/:studyId", async ({ request }) => {
+      patch();
+      persisted = { ...persisted, ...await request.json() as Partial<StudyView> };
+      return HttpResponse.error();
+    }));
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(title(), { target: { value: "Guardado en servidor" } });
+    fireEvent.click(save());
+    await screen.findByText(/Conservamos tus cambios/);
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await screen.findByText("Estudio actualizado correctamente.");
+    expect(patch).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("heading", { name: "Guardado en servidor" })).toBeInTheDocument();
+  });
+
+  it("detects concurrent metadata changes before sending a PATCH", async () => {
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(title(), { target: { value: "Mi cambio" } });
+    persisted = { ...persisted, title: "Otro cambio" };
+    fireEvent.click(save());
+    await screen.findByText(/Los metadatos cambiaron/);
+    expect(requests).toEqual([]);
+  });
+
+  it("prevents saving after reassignment or new DICOM UID", async () => {
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    fireEvent.change(date(), { target: { value: "2026-12-19" } });
+    persisted = { ...persisted, study_instance_uid: "1.2.3" };
+    fireEvent.click(save());
+    await screen.findByText(/ya no permite estos cambios/);
+    expect(requests).toEqual([]);
+    persisted = { ...persisted, assigned_radiologist_id: patientId };
+    await waitFor(() => expect(save()).toBeEnabled());
+    fireEvent.click(save());
+    await screen.findByText(/Ya no tienes autorización/);
+    expect(requests).toEqual([]);
+  });
+
+  it("preloads an absent date and prevents double submission of both changes", async () => {
+    persisted.study_date = null;
+    renderEditor();
+    await screen.findByLabelText("Título *");
+    expect(date()).toHaveValue("");
+    fireEvent.change(title(), { target: { value: "Otro título" } });
+    fireEvent.change(date(), { target: { value: "2026-12-19" } });
+    const button = save();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await screen.findByText("Estudio actualizado correctamente.");
+    expect(requests).toEqual([{ title: "Otro título", study_date: "2026-12-19" }]);
+  });
+});
 
 describe("UI-RAD-03.2A creación de estudios", () => {
   const creationPath = "/radiologist/studies/new";

@@ -3,6 +3,7 @@ import type {
   PatientStudyView,
   PatientReference,
   StudyCreateRequest,
+  StudyUpdateRequest,
   SeriesListView,
   StudyListParams,
   StudyListView,
@@ -28,6 +29,13 @@ export const studiesService = {
     const response = await apiClient.post<StudyResponse<StudyView>>("/studies", payload, {
       headers: { "Idempotency-Key": key },
     });
+    return response.data.data;
+  },
+
+  async updateStudy(studyId: string, payload: StudyUpdateRequest) {
+    const response = await apiClient.patch<StudyResponse<StudyView>>(
+      `/studies/${encodeURIComponent(studyId)}`, payload
+    );
     return response.data.data;
   },
 

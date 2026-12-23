@@ -20,6 +20,12 @@ export function canCreateStudy(user: UserProfile | null) {
     (!Array.isArray(user.permissions) || user.permissions.includes("studies:create")));
 }
 
+export function canUpdateStudy(user: UserProfile | null, study?: StudyView) {
+  return Boolean(canReadStudies(user, "RADIOLOGIST") &&
+    (!Array.isArray(user?.permissions) || user.permissions.includes("studies:update")) &&
+    study?.status === "active" && study.assigned_radiologist_id === user?.id);
+}
+
 export function useEligiblePatientsQuery(params: StudyPageParams, enabled: boolean) {
   const { user, isAuthenticated } = useAuth();
   const allowed = isAuthenticated && canCreateStudy(user) && enabled;

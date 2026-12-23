@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PaginationBar } from "@/components/shared/PaginationBar";
 import { useAuth } from "@/features/auth/context/AuthContext";
 import {
-  canReadStudies, isStudyId, StudyScopeError, useAssignedStudyQuery, useStudySeriesQuery,
+  canReadStudies, canUpdateStudy, isStudyId, StudyScopeError, useAssignedStudyQuery, useStudySeriesQuery,
 } from "@/features/studies/hooks/useStudies";
 import {
   IngestionStatusBadge, StudyAccessDenied, StudyLoading, StudyReadError, StudyStatusBadge,
@@ -28,7 +28,7 @@ function DetailField({ label, value }: { label: string; value: string }) {
 
 function StudyDetail({ studyId }: { studyId: string }) {
   const { user, isAuthenticated } = useAuth();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
@@ -73,12 +73,24 @@ function StudyDetail({ studyId }: { studyId: string }) {
         <StudyReadError error={series.error} retry={() => void refreshStudy()} label="Reintentar acceso al estudio" />
       ) : study && (
         <>
+          {state?.updatedStudyId === study.id && (
+            <Alert><AlertDescription role="status">Estudio actualizado correctamente.</AlertDescription></Alert>
+          )}
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs text-[#a1a1aa]">Detalle del estudio</p>
               <h1 className="mt-1 break-words text-xl font-bold sm:text-2xl">{study.title}</h1>
             </div>
-            <StudyStatusBadge status={study.status} />
+            <div className="flex flex-wrap items-center gap-3">
+              <StudyStatusBadge status={study.status} />
+              {canUpdateStudy(user, study) && (
+                <Button asChild size="sm">
+                  <Link to={`${RADIOLOGY_ROUTES.studies}/${study.id}/edit${search}`}>
+                    <Pencil aria-hidden="true" className="mr-2 h-4 w-4" />Editar estudio
+                  </Link>
+                </Button>
+              )}
+            </div>
           </header>
           <Card className="bg-[#0c0c0f] border-[#27272a]">
             <CardHeader><CardTitle className="text-base">Datos del estudio</CardTitle></CardHeader>

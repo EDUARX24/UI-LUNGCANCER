@@ -128,6 +128,10 @@ const RadiologistStudyCreatePage = lazyPage(
   () => import("@/features/radiology/pages/RadiologistStudyCreatePage"),
   (m) => m.RadiologistStudyCreatePage
 );
+const RadiologistStudyEditPage = lazyPage(
+  () => import("@/features/radiology/pages/RadiologistStudyEditPage"),
+  (m) => m.RadiologistStudyEditPage
+);
 const RadiologySectionShellPage = lazyPage<
   typeof import("@/features/radiology/pages/RadiologySectionShellPage"),
   { sectionId: RadiologyReservedSectionId }
@@ -197,6 +201,14 @@ export const router = createBrowserRouter([
                 element: (
                   <RouteSuspense label="Cargando detalle del estudio...">
                     <RadiologistStudyDetailPage />
+                  </RouteSuspense>
+                ),
+              },
+              {
+                path: "studies/:studyId/edit",
+                element: (
+                  <RouteSuspense label="Cargando edición del estudio...">
+                    <RadiologistStudyEditPage />
                   </RouteSuspense>
                 ),
               },
