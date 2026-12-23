@@ -541,6 +541,16 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 
 # ETAPA UI-RAD — PORTAL DE RADIOLOGÍA (`RADIOLOGIST`)
 
+## AUDITORÍA UI-RAD-00 — Inventario funcional y diseño del flujo de estudios [ESTADO: COMPLETED]
+
+- [x] Inspeccionar `src/`, servicios, rutas, hooks, tipos, RBAC, duplicaciones, estado de ADMIN/RADIOLOGIST/PATIENT y plan vigente.
+- [x] Confirmar las 12 operaciones de IA-06.2a mediante GET del OpenAPI publicado el 21/12/2026 y contrastar con router, esquemas, servicio, repositorio y migración RBAC locales de FastAPI en modo lectura.
+- [x] Documentar flujo integral, matriz de permisos, navegación, pantallas, componentes reutilizables, estados independientes, trazabilidad, riesgos y pruebas por fase en [UI-RAD-AUDITORIA-FLUJO-ESTUDIOS.md](../docs/analysis/UI-RAD-AUDITORIA-FLUJO-ESTUDIOS.md).
+- [x] Confirmar que ADMIN crea/asigna/archiva; RADIOLOGIST consulta y prepara series de estudios asignados; PATIENT consulta exclusivamente su proyección propia disponible. Aunque la migración concede `studies:create` a RADIOLOGIST, el router exige ADMIN para el alta.
+- [x] Confirmar que la arquitectura visual UI-RAD-01 sigue reservada, salvo dashboard/perfil con API real y lectura del modelo predeterminado en Validación IA. La API de metadatos existe y aún no tiene consumidor frontend.
+
+**Hito de revisión:** la auditoría finalizó en documentación. Posteriormente el usuario autorizó UI-RAD-03.1, limitada a lectura RADIOLOGIST y contratos de consulta. Las demás fases de implementación siguen pendientes de autorización. IA-06.2a permite avanzar con metadatos. IA-06.2b, IA-06.3, IA-06.4, IA-06.5 e IA-06.6 siguen pendientes. Las referencias históricas a estudios no publicados y Exp05 sin registrar deben leerse con su fecha original. El plan backend registra IA-06.2a publicada y Exp05 `0.5.0` disponible y predeterminado. La ejecución clínica permanece pendiente del pipeline.
+
 ## FASE UI-RAD-01 — Arquitectura Visual del Portal de Radiología [ESTADO: COMPLETED]
 - [x] Inspeccionar la estructura actual (`ClinicalLayout`, `RadiologistWelcomePage`, `ProtectedRoute`, `SessionPage`, `ProfileAvatar`/`ProfilePhotoManager`) evitando duplicaciones y manteniendo el tema Dark-Field Obsidian y el rol RBAC real `RADIOLOGIST` (sin inventar permisos ni alterar `ADMIN`, `PATIENT` o el módulo de fotografías).
 - [x] Definir mapa de rutas y configuración de navegación centralizada en `src/features/radiology/config/radiologyNavigation.ts` (`/radiologist`, `/radiologist/studies`, `/radiologist/evaluations`, `/radiologist/history`, `/session` como `Mi perfil`, más navegación reservada hacia `/radiologist/dicom-viewer` y `/radiologist/ai-validation`).
@@ -550,16 +560,76 @@ Implementación completada según el diseño Stitch `c802af66366345dfb91ac6ed083
 - [x] Validar navegación escritorio/móvil, estados 403 (`ForbiddenPage`), 404 (`/radiologist/ruta-inexistente` -> `NotFoundPage`), `tsc -b`, `eslint .`, `vite build` y suite de pruebas Vitest + MSW.
 
 ## FASE UI-RAD-02 — Bandeja y Gestión Base de Estudios Tomográficos (TC) [ESTADO: PENDING]
-- [ ] Integrar consulta real de estudios TC asignados cuando el backend FastAPI publique los endpoints correspondientes.
+- [ ] UI-RAD-02A: completar alcance ADMIN y dashboard con métricas reales. La lectura RADIOLOGIST, detalle y series se realiza en la entrega específica UI-RAD-03.1 autorizada después de la auditoría; no implica completar toda UI-RAD-02A.
+- [ ] UI-RAD-02B: alta de estudio ADMIN desde paciente activo, asignación de radiólogo activo, edición permitida y archivo/reactivación ADMIN. Mantener UUID único, bloquear doble envío, recuperar alta ante timeout y acordar idempotencia persistente con backend para garantizar deduplicación.
+- [ ] UI-RAD-02C: integrar creación/edición de series CT en el mismo estudio, mostrar `ingestion_status` auténtico, consulta de archivados asignados y proyección `/studies/me` para PATIENT con vacío honesto hasta disponer de ingesta.
+- [ ] Validar permisos por rol y recurso, incluyendo perfiles multirrol, paciente archivado, reasignación, series ajenas, errores de concurrencia, paginación y regresiones. No introducir filtros de servidor no soportados.
 
 ## FASE UI-RAD-03 — Evaluaciones Radiológicas e Historial Clínico [ESTADO: PENDING]
-- [ ] Implementar flujo de evaluaciones estructuradas e historial de lecturas conectado al backend.
+
+### UI-RAD-03.1 — Lectura de estudios CT asignados a RADIOLOGIST [ESTADO: COMPLETED]
+
+- [x] Revisar auditoría, plan, navegación RADIOLOGIST y OpenAPI publicado el 21/12/2026. Confirmar que GET `/studies/me` y GET `/studies/me/{study_id}` son exclusivos del rol PATIENT; para RADIOLOGIST corresponden GET `/studies` y GET `/studies/{study_id}` con `studies:read`. GET `/studies/{study_id}/series` exige acceso al estudio padre. La API clínica filtra por asignación al usuario autenticado en RADIOLOGIST puro.
+- [x] Implementar tipos de contratos, servicios y hooks de lectura en `src/features/studies/`, con Axios compartido, token Bearer, renovación, CSRF, cancelación, manejo de errores y claves de consulta por identidad y rol. Los hooks de proyección `/me` requieren PATIENT y quedan preparados para la futura pantalla propia.
+- [x] Reemplazar el MOCK de `/radiologist/studies` por bandeja real de lectura, añadir `/radiologist/studies/:studyId` y paginación de series. Filtros admitidos para RADIOLOGIST: `status`, `page`, `size` (hasta 100). Conservar filtros al retornar desde el detalle; mostrar estados reales, fecha, referencia reducida de paciente y metadatos CT. Ajustar navegación y mensaje del dashboard a la disponibilidad de la lectura.
+- [x] Verificar rol, permiso explícito cuando está presente y asignación antes de consultar series. ADMIN + RADIOLOGIST usa filtro administrativo `assigned_radiologist_id` igual a su propio ID; verifica también la asignación en el detalle y antes de leer series. FastAPI conserva el ámbito administrativo para multirrol, por lo que la comprobación contextual adicional del frontend complementa la autorización del servidor. Ocultar datos ante accesos denegados, no mostrar mensajes HTTP sin filtrar con posibles datos personales, cancelar consultas y no persistir datos clínicos en almacenamiento navegador.
+- [x] Incorporar pruebas Vitest/MSW para navegación, filtros y paginación de estudios/series, proyección PATIENT, permisos, asignación, casos inaccesibles, fallo/reintento, revocación, vínculo cruzado y renovación de sesión. Fixtures exclusivamente en `tests/`.
+- [x] Completar validación local el 21/12/2026. `tsc -b` y `npm run lint` aprobados. `npm test -- --maxWorkers=2 --minWorkers=1`: 273/273 pruebas aprobadas en 35/35 archivos, incluidas 15 pruebas nuevas de lectura y una ampliación de la matriz de rutas protegidas. `npm run build`: TypeScript y Vite aprobados (1793 módulos, páginas de estudios separadas mediante lazy loading). Persisten avisos de migración React Router v7 de la suite existente.
+
+Archivos nuevos: `src/features/studies/types/index.ts`, `services/studies.service.ts`, `hooks/useStudies.ts`, `components/StudyReadUI.tsx` (bajo `src/features/studies/`), `src/features/radiology/pages/RadiologistStudiesPage.tsx`, `RadiologistStudyDetailPage.tsx` y `tests/features/radiology/RadiologistStudies.test.tsx`. Se actualizaron `src/app/router/index.tsx`, `src/features/auth/types/index.ts`, `src/features/radiology/config/radiologyNavigation.ts`, `mocks/radiologyPortalMock.ts`, `pages/RadiologistWelcomePage.tsx`, las pruebas `RadiologyPortalArchitecture.test.tsx`, `RadiologistWelcomePage.test.tsx` y `tests/features/auth/guards.test.tsx`.
+
+Validación de integración mediante contrato público y MSW local. No se ejercitaron recursos clínicos autenticados de producción ni se realizó una prueba visual en navegador real. No se modificaron FastAPI, Neon ni Render y no hubo despliegue.
+
+Alcance de UI-RAD-03.1 limitado a consultas. No incluye creación/edición/asignación/archivo, registro de series, portal de estudios PATIENT, visor, carga DICOM, evaluación, inferencia o despliegue. Finalizar tras validar la entrega.
+
+### UI-RAD-03.2 — Creación y gestión clínica de estudios CT [ESTADO: IN_PROGRESS]
+
+- [x] Diagnóstico previo a IA-06.2a.1: el POST `/studies` exigía ADMIN en router y servicio; `GET /patients` y su detalle administrativo no estaban disponibles para RADIOLOGIST puro. El permiso `studies:create` existía, pero todavía no habilitaba el alta efectiva.
+- [x] Diagnóstico previo a IA-06.2a.1: ausencia de idempotencia persistente en POST de estudios y series. Los índices únicos de UID eran parciales y las peticiones repetidas podían producir otros UUID.
+- [x] Documentar el plan de backend solicitado en [UI-RAD-03.2-PLAN-BACKEND.md](../docs/analysis/UI-RAD-03.2-PLAN-BACKEND.md), con autorización de paciente por concesión, selección clínica, autoasignación, idempotencia transaccional, contratos, migración, CORS y pruebas.
+- [x] Dependencia de alta de estudios resuelta: IA-06.2a.1 publicada en Render y migración 20261221_08_clinical_access aplicada en Neon, según confirmación del usuario. GET de OpenAPI público verificado el 22 de diciembre de 2026.
+- [ ] Gestión de series y demás mutaciones clínicas, pendientes de su fase correspondiente.
+
+#### UI-RAD-03.2A — Creación de estudios RADIOLOGIST [ESTADO: COMPLETED]
+
+- [x] Revisar UI-RAD-03.1 y confirmar los contratos publicados `GET /api/v1/studies/eligible-patients` y `POST /api/v1/studies` mediante OpenAPI de Render.
+- [x] Añadir botón Nuevo estudio y ruta protegida `/radiologist/studies/new`, con permiso `studies:create` y rol RADIOLOGIST.
+- [x] Implementar selector paginado de pacientes autorizados, con estados de carga, error, reintento y vacío. El formulario React Hook Form/Zod valida UUID del paciente, título de 1–120 caracteres y fecha opcional `YYYY-MM-DD`.
+- [x] Enviar únicamente `patient_id`, `title` y `study_date` (nullable). El backend asigna el radiólogo. HTTP 201 devuelve `StudyResponse[StudyView]`.
+- [x] Enviar `Idempotency-Key` UUID por intención de creación. Conservar la clave y una huella SHA-256 del contenido en `sessionStorage` de la pestaña, aisladas por usuario, y mantener el cuerpo original en memoria mientras el formulario esté abierto. Al recargar o volver a la ruta, se exige introducir los mismos datos para recuperar la solicitud sin persistir el contenido clínico. Se bloquean envíos simultáneos y se gestionan estados HTTP 400, 401, 403, 404, 409 (incluidos `IDEMPOTENCY_CONFLICT` e `IDEMPOTENCY_IN_PROGRESS`), 422, 429 y 5xx, errores de red y timeout. El contrato documenta `Idempotency-Replayed` en respuestas exitosas repetidas. Un rechazo definitivo del primer envío permite una nueva intención. Si hubo un resultado incierto previo, se conserva la clave hasta confirmar el resultado.
+- [x] Invalidar las consultas de estudios y redirigir al detalle `/radiologist/studies/:studyId` tras el éxito. Mantener diseño Dark-Field Obsidian, etiquetas accesibles y disposición adaptable.
+- [x] Validación final local del 22/12/2026 mediante `npm run build` (TypeScript `tsc -b` y Vite, 1795 módulos) y `npm run lint` (sin advertencias). Vitest/MSW con `npm test -- --maxWorkers=2 --minWorkers=1 --reporter=dot` aprobó 291/291 pruebas en 35/35 archivos, incluidas 33 del módulo de estudios (18 de creación). Las pruebas cubren selección paginada, campos y formatos, permisos, errores, doble envío, recuperación con verificación de la huella, timeout simulado después de la respuesta del servidor, invalidación y navegación. Una ejecución inicial sin limitar workers presentó un fallo de espera en AIModelsPortal; la ejecución final con dos workers aprobó toda la suite. Persisten avisos de migración de React Router v7.
+
+Archivos de esta entrega: `src/app/router/index.tsx`, `src/features/radiology/pages/RadiologistStudiesPage.tsx`, `src/features/radiology/pages/RadiologistStudyCreatePage.tsx`, `src/features/studies/{types/index.ts,services/studies.service.ts,hooks/useStudies.ts,schemas/study.schemas.ts}`, `tests/features/radiology/RadiologistStudies.test.tsx` y este plan.
+
+**Corrección posterior a la validación (22/12/2026).** El selector de pacientes podía perder la selección al desmontarse durante una revalidación de TanStack Query provocada por el foco de la ventana. Se mantiene el selector montado y controlado, se desactiva la revalidación automática por foco únicamente para pacientes elegibles y se ofrece actualización manual. La fecha inicia con la fecha local actual y tiene un límite máximo tanto en el control HTML como en Zod; la API conserva su fecha opcional. Se añadieron pruebas de selección durante revalidación, envío correcto y rechazo de fechas futuras. Verificación local: 293/293 pruebas en 35 archivos (35 pruebas del módulo de estudios), TypeScript, ESLint y Vite aprobados. CORS preflight de producción comprobado para el origen localhost y `Idempotency-Key`, y GET del selector sin autenticación devuelve 401 como corresponde.
+
+Prueba adicional en Microsoft Edge headless con la compilación Vite y una API local simulada: selección por teclado nativo, conservación de la selección durante actualización, fecha inicial y máxima del día, POST con UUID y navegación al detalle aprobados. Los datos utilizados fueron ficticios.
+
+La validación usa solicitudes de escritura simuladas por MSW. La consulta productiva se limita al GET del OpenAPI público. El alcance de UI-RAD-03.2A termina con la creación de estudios; series, DICOM, visor, inferencia y evaluaciones quedan pendientes. No se modifica backend, base de datos ni portales ADMIN/PATIENT y no se despliega el frontend.
+
+#### UI-RAD-03.2B — Autorización clínica de pacientes desde ADMIN [ESTADO: COMPLETED]
+
+- [x] Ampliación autorizada por el usuario el 22/12/2026 para gestionar las concesiones requeridas por el selector de Nuevo estudio de RADIOLOGIST.
+- [x] Confirmar en OpenAPI de Render las operaciones GET `/api/v1/patients/{patient_id}/radiologists` (paginación), PUT `/api/v1/patients/{patient_id}/radiologists/{radiologist_id}` (200, concesión en `data`, sin cuerpo) y DELETE de la misma ruta (204, sin cuerpo). Confirmar la selección de cuentas por GET `/api/v1/users` con `role=RADIOLOGIST`, `status=active`, paginación y búsqueda. El contrato OpenAPI no publica el código concreto de permiso de concesión; el frontend restringe el acceso a ADMIN y respeta las respuestas de autorización del servidor.
+- [x] Incorporar la tarjeta Autorizaciones clínicas de radiólogos al expediente existente `/admin/patients/:patientId`, con consulta bajo demanda, listado de concesiones vigentes o revocadas según resultado de API, búsqueda y selección de radiólogos activos, confirmación previa a conceder/revocar, estados de carga, vacío, error y reintento. Bloquear nuevas concesiones a pacientes inactivos o archivados; el servidor revalida el estado y los permisos en cada operación.
+- [x] Invalidar las consultas de autorizaciones, auditoría y estudios RADIOLOGIST tras las operaciones. En otra sesión del radiólogo se puede actualizar el selector de pacientes elegibles mediante su acción de actualización.
+- [x] Validación final local el 23/12/2026: `npm run lint` y `npm run build` (TypeScript `tsc -b` y Vite, 1796 módulos) aprobados. Suite Vitest/MSW con `npm test -- --maxWorkers=2 --minWorkers=1 --reporter=dot`: 299/299 pruebas en 36 archivos, incluidas seis pruebas nuevas de autorización, filtrado de radiólogos, concesión, revocación, cancelación, permisos, paciente inactivo, errores y elegibilidad posterior. Persisten los avisos de migración de React Router v7.
+
+Archivos de esta entrega: `src/features/patient/components/PatientRadiologistAccessCard.tsx`, `pages/PatientEditPage.tsx`, `types/index.ts`, `services/patients.service.ts`, `hooks/usePatients.ts` y `tests/features/patient/PatientRadiologistAccess.test.tsx`. Se conserva la creación de estudios del portal RADIOLOGIST y las demás fases clínicas pendientes. Pruebas de escritura exclusivamente con MSW y datos ficticios. Sin cambios de backend, base de datos ni despliegue.
+
+- [ ] UI-RAD-03A: acordar contrato de evaluación y firma clínica (IA-06.6), integrar borrador, observaciones y finalización manual con imágenes verificadas cuando exista UI-RAD-04B. La disponibilidad del worker no condiciona la lectura manual.
+- [ ] UI-RAD-03B: historial clínico, adendas, trazabilidad de revisión IA y evaluación, auditoría contextual y publicación explícita de informes al paciente según permisos. Diferenciar evaluación finalizada de archivo administrativo.
 
 ## FASE UI-RAD-04 — Integración de Visor DICOM [ESTADO: PENDING]
-- [ ] Conectar la ruta reservada `/radiologist/dicom-viewer` cuando el almacenamiento y streaming DICOM estén disponibles.
+- [ ] UI-RAD-04A: integrar carga privada tras IA-06.2b, conciliación de identidad/UID, progreso, validación de geometría/integridad y recuperación de lotes dentro de la serie original.
+- [ ] UI-RAD-04B: integrar visor contextual por studyId/seriesId cuando esté disponible el acceso autorizado a imágenes. Seleccionar y validar motor DICOM, navegación multicorte, ventanas, orientación y escala; limpiar memoria/URLs al salir o perder acceso.
 
 ## FASE UI-RAD-05 — Validación Clínica de Segmentación IA (U-Net) [ESTADO: PENDING]
-- [ ] Conectar la ruta reservada `/radiologist/ai-validation` cuando el modelo de segmentación U-Net y sus endpoints de inferencia estén publicados.
+- [ ] UI-RAD-05A: confirmar contratos IA-06.3/4, seleccionar versión compatible con serie verificada mediante proyección clínica, solicitar análisis y seguir estado real del worker. Snapshot inmutable de versión, manifiesto, checkpoint, parámetros e instancias; reintentos seguros y modo manual.
+- [ ] UI-RAD-05B: tras IA-06.5/6, cargar resultados privados, verificar alineación de máscaras y serie, mostrar procedencia experimental, revisar/aceptar/corregir/rechazar con persistencia y vincular análisis exacto a evaluación.
+
+**Orden de integración propuesto para revisión:** UI-RAD-02A → 02B → 02C → 04A → 04B; 03A cuando el contrato clínico y el visor estén disponibles, en paralelo al desarrollo de 05A cuando IA-06.3/4 esté disponible; posteriormente 05B y 03B. Los números históricos de fase se conservan y el orden deriva de las dependencias técnicas descritas. Cada entrega contempla pruebas Vitest/MSW, RBAC real en entorno aislado, TypeScript, lint y build según corresponda. Las pruebas DICOM, worker y evaluación se detallan en el informe. Durante UI-RAD-00 no se ejecutaron pruebas funcionales autenticadas, no se crearon datos clínicos ni se modificó código o infraestructura.
 
 ---
 
@@ -653,7 +723,7 @@ Ejecutar las fases en orden.
 
 Antes de iniciar implementaciones que dependan de la API, verificar los contratos reales publicados.
 
-No avanzar a pacientes, estudios, dashboards o modelos de IA.
+La restricción de no avanzar a pacientes, estudios, dashboards o modelos de IA correspondía al alcance original de AUTH. Las etapas posteriores documentadas tienen su propio alcance. Después de UI-RAD-00 se completó UI-RAD-03.1 de lectura de estudios y series RADIOLOGIST. IA-06.2a.1 habilitó UI-RAD-03.2A de creación de estudios. Las demás funcionalidades requieren autorización de su fase correspondiente.
 
 Al finalizar AUTH-01, entregar los hallazgos y continuar con AUTH-02 únicamente si el contrato publicado y los requisitos de integración están claros.
 

@@ -234,7 +234,8 @@ describe("Route Guards, RootRedirect, PublicOnlyRoute & RadiologistWelcomePage",
     );
 
     expect(screen.getByRole("heading", { name: /Estación Radiológica/i })).toBeInTheDocument();
-    expect(screen.getByText(/Portal Clínico en Preparación/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Herramientas clínicas" })).toBeInTheDocument();
+    expect(screen.getByText("CONSULTA DISPONIBLE")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Mi Sesión y Seguridad/i })).toHaveAttribute("href", "/session");
 
     await waitFor(() => {

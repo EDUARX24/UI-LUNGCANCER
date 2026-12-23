@@ -19,7 +19,6 @@ export type RadiologySectionId =
   | "ai-validation";
 
 export type RadiologyReservedSectionId =
-  | "studies"
   | "evaluations"
   | "history"
   | "dicom-viewer"
@@ -69,10 +68,9 @@ export const RADIOLOGY_NAV_ITEMS: readonly RadiologyNavItem[] = [
     to: RADIOLOGY_ROUTES.studies,
     icon: Layers,
     group: "primary",
-    status: "pending",
-    statusTag: "UI-RAD-02",
+    status: "active",
     description:
-      "Espacio base para la bandeja de estudios tomográficos (TC) y series DICOM asignadas.",
+      "Consulta de estudios tomográficos asignados y metadatos de series CT.",
   },
   {
     id: "evaluations",

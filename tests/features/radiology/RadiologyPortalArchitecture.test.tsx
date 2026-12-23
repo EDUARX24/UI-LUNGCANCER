@@ -53,6 +53,7 @@ describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     server.use(http.get("*/ai-models/default", () => HttpResponse.json({ error: { code: "RESOURCE_NOT_FOUND", message: "Sin configuración" } }, { status: 404 })));
+    server.use(http.get("*/studies", () => HttpResponse.json({ data: [], total: 0, page: 1, size: 20 })));
   });
 
   it("renders sidebar navigation, mobile drawer toggle, and navigates across all RADIOLOGIST base & reserved routes", async () => {
@@ -113,8 +114,8 @@ describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
       { timeout: 5000 }
     );
     expect(sidebar).toHaveClass("-translate-x-full");
-    expect(screen.getByText(/MOCK \/\/ ARQUITECTURA VISUAL \(UI-RAD-01\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/MOCK \/\/ SIN DATOS CLÍNICOS/i)).toBeInTheDocument();
+    expect(await screen.findByText(/No hay estudios asignados/i)).toBeInTheDocument();
+    expect(screen.queryByText(/MOCK \/\/ SIN DATOS CLÍNICOS/i)).not.toBeInTheDocument();
 
     // Navigate via responsive sub-nav strip to Evaluaciones, Historial, Visor DICOM, Validación IA
     const subNav = screen.getByRole("navigation", {
@@ -153,6 +154,7 @@ describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
 
   it.each([
     "/radiologist/studies",
+    "/radiologist/studies/10000000-0000-0000-0000-000000000001",
     "/radiologist/evaluations",
     "/radiologist/history",
     "/radiologist/dicom-viewer",
@@ -217,7 +219,7 @@ describe("Radiology Portal Visual Architecture (UI-RAD-01)", () => {
 
     render(
       <MemoryRouter>
-        <RadiologySectionShellPage sectionId="studies" />
+        <RadiologySectionShellPage sectionId="evaluations" />
       </MemoryRouter>
     );
     expect(

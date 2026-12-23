@@ -64,7 +64,7 @@ describe("RadiologistWelcomePage Portal (UI-09.5)", () => {
 
     // Future clinical modules clearly marked as unavailable + portal section links
     expect(screen.getByText(/Estudios Tomográficos \(TC\) y DICOM/i)).toBeInTheDocument();
-    expect(screen.getByText("NO DISPONIBLE")).toBeInTheDocument();
+    expect(screen.getByText("CONSULTA DISPONIBLE")).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /Segmentación de nódulos pulmonares mediante IA/i })
     ).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("RadiologistWelcomePage Portal (UI-09.5)", () => {
 
     await waitFor(() => {
       expect(screen.getByText("HEALTHY")).toBeInTheDocument();
-      expect(screen.getAllByText("NO DISPONIBLE").length).toBeGreaterThanOrEqual(2);
+      expect(screen.getByText("NO DISPONIBLE")).toBeInTheDocument();
       expect(screen.getByText(/DB connection timeout/i)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Reintentar \/ready/i })).toBeInTheDocument();
     });

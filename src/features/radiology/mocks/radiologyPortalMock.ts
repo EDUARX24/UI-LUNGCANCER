@@ -30,36 +30,6 @@ export const RADIOLOGY_SECTION_BLUEPRINTS_MOCK: Record<
   RadiologyReservedSectionId,
   RadiologySectionBlueprintMock
 > = {
-  studies: {
-    isMock: true,
-    sectionId: "studies",
-    badgeText: "MÓDULO BASE · UI-RAD-02",
-    plannedPhase: "UI-RAD-02",
-    title: "Estudios Radiológicos",
-    subtitle:
-      "Contenedor base para el listado y filtrado de estudios tomográficos (TC) asignados al radiólogo.",
-    backendDependency:
-      "Requiere publicación de endpoints de estudios DICOM en FastAPI antes de habilitar consultas reales.",
-    reservedActionLabel: "Ir a reserva de Visor DICOM",
-    reservedActionTo: RADIOLOGY_ROUTES.dicomViewer,
-    structuralSlots: [
-      {
-        id: "mock-studies-filter",
-        label: "Barra de filtros clínicos (MOCK)",
-        detail: "Búsqueda por identificador de estudio, modalidad TC y estado de lectura.",
-      },
-      {
-        id: "mock-studies-queue",
-        label: "Tabla / tarjetas de bandeja de trabajo (MOCK)",
-        detail: "Columnas reservadas: Estudio, Fecha de adquisición, Prioridad y Estado.",
-      },
-      {
-        id: "mock-studies-viewer-link",
-        label: "Enlace contextual al Visor DICOM (MOCK)",
-        detail: "Apertura de estudio en la ruta reservada /radiologist/dicom-viewer.",
-      },
-    ],
-  },
   evaluations: {
     isMock: true,
     sectionId: "evaluations",

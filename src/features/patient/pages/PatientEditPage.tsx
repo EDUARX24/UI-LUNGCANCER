@@ -40,6 +40,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PatientForm } from "../components/PatientForm";
 import { PatientStatusBadge } from "../components/PatientStatusBadge";
 import { PatientUserLinkDialog } from "../components/PatientUserLinkDialog";
+import { PatientRadiologistAccessCard } from "../components/PatientRadiologistAccessCard";
 import {
   usePatientDetailQuery,
   useUnlinkPatientUserMutation,
@@ -603,6 +604,8 @@ export function PatientEditPage() {
           </div>
         </CardContent>
       </Card>
+
+      <PatientRadiologistAccessCard key={`${user?.id}:${patient.id}`} patient={patient} disabled={isAnyMutationPending} />
 
       {/* Editable Form */}
       <PatientForm

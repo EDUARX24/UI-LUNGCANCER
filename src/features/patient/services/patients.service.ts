@@ -1,6 +1,9 @@
 import { apiClient } from "@/lib/api/client";
+import type { PaginatedResponse } from "@/features/admin/types";
+import type { StudyResponse } from "@/features/studies/types";
 import type {
   ListPatientsParams,
+  PatientRadiologistAccess,
   PaginatedPatientsResponse,
   PatientCreateRequest,
   PatientDetailResponse,
@@ -11,6 +14,23 @@ import type {
 } from "../types";
 
 export const patientsService = {
+  async listPatientRadiologists(patientId: string, page: number, size: number, signal?: AbortSignal) {
+    const response = await apiClient.get<PaginatedResponse<PatientRadiologistAccess>>(
+      `/patients/${encodeURIComponent(patientId)}/radiologists`, { params: { page, size }, signal }
+    );
+    return response.data;
+  },
+
+  async grantPatientRadiologist(patientId: string, radiologistId: string) {
+    const response = await apiClient.put<StudyResponse<PatientRadiologistAccess>>(
+      `/patients/${encodeURIComponent(patientId)}/radiologists/${encodeURIComponent(radiologistId)}`
+    );
+    return response.data.data;
+  },
+
+  async revokePatientRadiologist(patientId: string, radiologistId: string) {
+    await apiClient.delete(`/patients/${encodeURIComponent(patientId)}/radiologists/${encodeURIComponent(radiologistId)}`);
+  },
   /**
    * Lists patients with server-side pagination and filters (Admin only)
    * GET /api/v1/patients

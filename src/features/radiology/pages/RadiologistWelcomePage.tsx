@@ -364,10 +364,9 @@ export function RadiologistWelcomePage() {
                 <Clock className="w-4 h-4" />
               </div>
               <div>
-                <CardTitle className="text-base">Portal Clínico en Preparación</CardTitle>
+                <CardTitle className="text-base">Herramientas clínicas</CardTitle>
                 <CardDescription>
-                  Módulos diagnósticos planificados para fases posteriores cuando el backend
-                  publique los endpoints correspondientes.
+                  Consulta los estudios asignados y conoce las herramientas clínicas pendientes.
                 </CardDescription>
               </div>
             </div>
@@ -388,13 +387,13 @@ export function RadiologistWelcomePage() {
                   Estudios Tomográficos (TC) y DICOM
                 </h2>
               </div>
-              <Badge variant="secondary" className="font-mono text-[10px] shrink-0">
-                NO DISPONIBLE
+              <Badge variant="success" className="font-mono text-[10px] shrink-0">
+                CONSULTA DISPONIBLE
               </Badge>
             </div>
             <p className="text-xs text-[#a1a1aa] leading-relaxed">
-              La consulta de estudios torácicos asignados, series DICOM y visor radiológico todavía
-              no está habilitada en la API publicada. No se muestran listas ni pacientes ficticios.
+              Consulta los estudios y series CT asignados a tu cuenta. La carga de archivos DICOM
+              y el visor radiológico están pendientes de integración.
             </p>
             <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
               <Link

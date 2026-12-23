@@ -103,6 +103,17 @@ export interface PatientLinkRequest {
   user_id: string;
 }
 
+/** Clinical authorization to initiate studies for a patient. */
+export interface PatientRadiologistAccess {
+  id: string;
+  patient_id: string;
+  radiologist_id: string;
+  granted_by: string;
+  granted_at: string;
+  revoked_by: string | null;
+  revoked_at: string | null;
+}
+
 /**
  * Error codes returned by FastAPI patient endpoints or network layer.
  */

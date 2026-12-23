@@ -1,4 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/features/auth/context/AuthContext";
+import { adminQueryKeys } from "@/features/admin/hooks/useAdmin";
 import { patientsService } from "../services/patients.service";
 import type {
   ListPatientsParams,
@@ -15,7 +17,44 @@ export const patientQueryKeys = {
   details: () => [...patientQueryKeys.all, "detail"] as const,
   detail: (patientId: string) => [...patientQueryKeys.details(), patientId] as const,
   me: () => [...patientQueryKeys.all, "me"] as const,
+  radiologists: (patientId: string) => [...patientQueryKeys.detail(patientId), "radiologists"] as const,
 };
+
+export function usePatientRadiologistsQuery(patientId: string, page: number, size: number, enabled: boolean) {
+  const { user, isAuthenticated } = useAuth();
+  const allowed = enabled && isAuthenticated && Boolean(user?.roles.includes("ADMIN"));
+  return useQuery({
+    queryKey: [...patientQueryKeys.radiologists(patientId), user?.id, page, size],
+    queryFn: allowed ? ({ signal }) => patientsService.listPatientRadiologists(patientId, page, size, signal) : skipToken,
+    retry: false,
+  });
+}
+
+export function usePatientRadiologistAccessMutation(patientId: string) {
+  const { user, isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ radiologistId, action }: { radiologistId: string; action: "grant" | "revoke" }) => {
+      if (!isAuthenticated || !user?.roles.includes("ADMIN")) throw new Error("Acceso restringido.");
+      if (action === "grant") {
+        const access = await patientsService.grantPatientRadiologist(patientId, radiologistId);
+        if (!access || access.patient_id !== patientId || access.radiologist_id !== radiologistId || access.revoked_at !== null) {
+          throw new Error("No se pudo confirmar la autorización.");
+        }
+      } else {
+        await patientsService.revokePatientRadiologist(patientId, radiologistId);
+      }
+    },
+    retry: false,
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: patientQueryKeys.radiologists(patientId) }),
+        queryClient.invalidateQueries({ queryKey: ["studies", "RADIOLOGIST"] }),
+        queryClient.invalidateQueries({ queryKey: adminQueryKeys.audit() }),
+      ]);
+    },
+  });
+}
 
 export function usePatientsListQuery(
   params: ListPatientsParams = {},
