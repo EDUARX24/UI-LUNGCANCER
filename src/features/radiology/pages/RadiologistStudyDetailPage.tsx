@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, RefreshCw } from "lucide-react";
+import { ArrowLeft, Pencil, RefreshCw, Upload } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -107,6 +107,17 @@ function StudyDetail({ studyId }: { studyId: string }) {
               </dl>
             </CardContent>
           </Card>
+          <Card className="bg-[#0c0c0f] border-[#27272a]">
+            <CardHeader><CardTitle className="text-base">Archivos DICOM</CardTitle></CardHeader>
+            <CardContent className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-[#a1a1aa]">Importación privada, seguimiento de recepción e integridad de archivos.</p>
+              <Button asChild size="sm" variant={canUpdateStudy(user, study) ? "default" : "outline"}>
+                <Link to={`${RADIOLOGY_ROUTES.studies}/${study.id}/imports${search}`}>
+                  <Upload aria-hidden="true" className="mr-2 h-4 w-4" />{canUpdateStudy(user, study) ? "Importar DICOM" : "Consultar importaciones"}
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
           <Card className="overflow-hidden bg-[#0c0c0f] border-[#27272a]">
             <CardHeader className="flex flex-col gap-2 border-b border-[#27272a] sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -161,7 +172,7 @@ function StudyDetail({ studyId }: { studyId: string }) {
               </>
             )}
           </Card>
-          <Alert><AlertDescription>La carga de archivos DICOM y la visualización de imágenes estarán disponibles en una fase posterior.</AlertDescription></Alert>
+          <Alert><AlertDescription>La clasificación DICOM y la visualización de imágenes estarán disponibles en una fase posterior.</AlertDescription></Alert>
         </>
       )}
     </div>
